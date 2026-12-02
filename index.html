@@ -1,28 +1,1526 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TagGo — Singapore Outdoor Catching &amp; Tag Arena</title>
-    <meta
-      name="description"
-      content="Organize 10–50 pax outdoor catching and tag games across The Kallang (OCBC Square), Jurong Lake Gardens (Lakeside Field), and Marina Barrage (Green Roof) with interactive safe-zone maps, conflict-free slot booking, and an organizer approval queue."
-    />
-    <meta property="og:title" content="TagGo — Singapore Outdoor Catching & Tag Arena" />
-    <meta
-      property="og:description"
-      content="Organize 10–50 pax outdoor catching and tag games across The Kallang (OCBC Square), Jurong Lake Gardens (Lakeside Field), and Marina Barrage (Green Roof) with interactive safe-zone maps, conflict-free slot booking, and an organizer approval queue."
-    />
-    <meta property="og:type" content="website" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#F7F8FA] text-[#101622] antialiased selection:bg-[#E03E1F]/15 selection:text-[#101622]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    <meta name="description" content="Organize 10–50 pax outdoor catching and tag games across The Kallang (OCBC Square), Jurong Lake Gardens (Lakeside Field), and Marina Barrage (Green Roof) with interactive safe-zone maps, conflict-free slot booking, and an organizer approval queue.">
+    <meta property="og:title" content="TagGo — Singapore Outdoor Catching &amp; Tag Arena">
+    <meta property="og:description" content="Organize 10–50 pax outdoor catching and tag games across The Kallang (OCBC Square), Jurong Lake Gardens (Lakeside Field), and Marina Barrage (Green Roof) with interactive safe-zone maps, conflict-free slot booking, and an organizer approval queue.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes sprintPan {
+            0%, 100% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.04) translate(-1%, -0.8%); }
+        }
+        @keyframes speedStreak {
+            0% { transform: translateX(-140px); opacity: 0; }
+            35% { opacity: 0.9; }
+            100% { transform: translateX(260px); opacity: 0; }
+        }
+        @keyframes tagSpark {
+            0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.7; }
+            50% { transform: scale(1.25) rotate(14deg); opacity: 1; }
+        }
+        @keyframes safePulse {
+            0%, 100% { transform: scale(0.95); stroke-opacity: 0.6; }
+            50% { transform: scale(1.06); stroke-opacity: 1; }
+        }
+        @keyframes lungeForward {
+            0%, 100% { transform: translate(275px, 245px); }
+            50% { transform: translate(298px, 240px); }
+        }
+        @keyframes runnerDodge {
+            0%, 100% { transform: translate(470px, 238px); }
+            50% { transform: translate(488px, 234px); }
+        }
+        @keyframes neonBlink {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -42; }
+        }
+        .clip-playing .anim-pan { animation: sprintPan 5.5s ease-in-out infinite; transform-origin: center; }
+        .clip-playing .anim-streak { animation: speedStreak 1.5s linear infinite; }
+        .clip-playing .anim-spark { animation: tagSpark 1.1s ease-in-out infinite; transform-origin: 465px 292px; }
+        .clip-playing .anim-safe-pulse { animation: safePulse 1.7s ease-in-out infinite; transform-origin: 590px 395px; }
+        .clip-playing .anim-lunge { animation: lungeForward 1.7s ease-in-out infinite; }
+        .clip-playing .anim-dodge { animation: runnerDodge 1.7s ease-in-out infinite; }
+        .clip-playing .anim-neon { animation: neonBlink 1.1s ease-in-out infinite; }
+        .clip-playing .anim-dash { animation: dashFlow 1.2s linear infinite; }
+        .clip-paused * { animation-play-state: paused !important; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <a href="#" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-display font-bold text-xl shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                        <i data-lucide="zap" class="w-6 h-6 fill-slate-950"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-bold text-xl tracking-tight text-white">Tag<span class="text-emerald-400">Go</span></span>
+                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Singapore Urban Tag League • v2</span>
+                    </div>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+                    <a href="#zones" class="hover:text-emerald-400 transition-colors">Safe Zone Maps</a>
+                    <a href="#lobbies" class="hover:text-emerald-400 transition-colors">Open Lobbies</a>
+                    <a href="#book" class="hover:text-emerald-400 transition-colors">Book Session</a>
+                    <a href="#rules" class="hover:text-emerald-400 transition-colors">Rules &amp; SG Safety</a>
+                    <a href="#gallery" class="hover:text-emerald-400 transition-colors">Action Gallery</a>
+                </nav>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" data-action="toggle-drawer" class="relative inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition-all">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                        <span class="hidden sm:inline">Bookings &amp; Admin</span>
+                        <span class="sm:hidden">Status</span>
+                        <span id="pending-badge" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-slate-950">2</span>
+                    </button>
+                    <a href="#book" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/25 transition-all">
+                        <span>Book Now</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-slate-800/70">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-emerald-500/10 blur-[130px] rounded-full pointer-events-none"></div>
+        <div class="absolute -bottom-24 right-0 w-[500px] h-[300px] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>🇸🇬 Islandwide Outdoor Tag &amp; Catching • 10–50 Pax Squads</span>
+                    </div>
+
+                    <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.1]">
+                        Run. Evade. Tag.<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">Singapore's Iconic Arenas.</span>
+                    </h1>
+
+                    <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        Organize group catching sessions across <strong>The Kallang</strong>, <strong>Jurong Lake Gardens</strong>, and <strong>Marina Barrage</strong>. Inspect mapped safe play zones, join an open lobby or book a private 10–50 pax slot, and get organizer approval.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+                        <a href="#book" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5">
+                            <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+                            <span>Book a Session (10–50 Pax)</span>
+                        </a>
+                        <a href="#lobbies" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-semibold text-base transition-all">
+                            <i data-lucide="users" class="w-5 h-5 text-cyan-400"></i>
+                            <span>Join Open Lobbies</span>
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 pt-4 max-w-lg mx-auto lg:mx-0 border-t border-slate-800/80">
+                        <div>
+                            <div class="font-display text-2xl sm:text-3xl font-bold text-white">3</div>
+                            <div class="text-xs text-slate-400">Mapped SG Zones</div>
+                        </div>
+                        <div>
+                            <div class="font-display text-2xl sm:text-3xl font-bold text-emerald-400">10–50</div>
+                            <div class="text-xs text-slate-400">Players Per Game</div>
+                        </div>
+                        <div>
+                            <div class="font-display text-2xl sm:text-3xl font-bold text-cyan-400">PDPA</div>
+                            <div class="text-xs text-slate-400">Waiver &amp; Marshal Ready</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live SG Arena Telemetry -->
+                <div class="lg:col-span-5">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 relative overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                                    <i data-lucide="radio" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-white text-sm">SG Arena Live Telemetry</h3>
+                                    <p class="text-xs text-slate-400">NEA Weather &amp; Zone Readiness</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold border border-emerald-500/30">
+                                ● ALL ZONES CLEAR
+                            </span>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/90 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🏟️</span>
+                                    <div>
+                                        <div class="text-sm font-bold text-white">The Kallang (OCBC Square)</div>
+                                        <div class="text-xs text-slate-400">Sheltered Plaza • Wet-Weather Ready</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400">15–40 Pax</span>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/90 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🌿</span>
+                                    <div>
+                                        <div class="text-sm font-bold text-white">Jurong Lake Gardens</div>
+                                        <div class="text-xs text-slate-400">Lakeside Field • Open Zoysia Lawn</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400">20–50 Pax</span>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/90 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🌊</span>
+                                    <div>
+                                        <div class="text-sm font-bold text-white">Marina Barrage</div>
+                                        <div class="text-xs text-slate-400">Green Roof • Casual Sunset Tag</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400">10–25 Pax</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
+                            <i data-lucide="info" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+                            <p class="text-xs text-amber-200/90 leading-relaxed">
+                                <strong>Approval-First Flow:</strong> Every request enters <em>Pending Approval</em> while you check crowd density &amp; NEA CAT 1 lightning status—no upfront charge until approved.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE ZONE MAP & SAFE-ZONE EXPLORER -->
+    <section id="zones" class="py-16 sm:py-24 border-b border-slate-800/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl mb-10">
+                <span class="text-emerald-400 font-bold text-xs uppercase tracking-widest">Tactical Arena Boundaries</span>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Interactive Safe-Zone Explorer</h2>
+                <p class="text-slate-400 mt-2 text-sm sm:text-base">
+                    Switch locations below to inspect playable safe zones, respawn bases, and red out-of-bounds hazard perimeters. Click any checkpoint pin on the map for details.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8" id="zone-selector-tabs">
+                <button type="button" data-action="select-zone" data-zone="kallang" id="tab-kallang" class="zone-tab active text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 transition-all flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🏟️</span>
+                            <span class="font-bold text-white text-base">The Kallang</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">OCBC Square &amp; 100PLUS Loop</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-bold">CC6 Stadium</span>
+                </button>
+
+                <button type="button" data-action="select-zone" data-zone="jurong" id="tab-jurong" class="zone-tab text-left p-4 rounded-2xl border-2 border-slate-800 bg-slate-900/70 hover:border-slate-700 transition-all flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🌿</span>
+                            <span class="font-bold text-white text-base">Jurong Lake Gardens</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Lakeside Field &amp; Lawn</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold">EW26 Lakeside</span>
+                </button>
+
+                <button type="button" data-action="select-zone" data-zone="marina" id="tab-marina" class="zone-tab text-left p-4 rounded-2xl border-2 border-slate-800 bg-slate-900/70 hover:border-slate-700 transition-all flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🌊</span>
+                            <span class="font-bold text-white text-base">Marina Barrage</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Green Roof (Casual Only)</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold">TE22 GBTB</span>
+                </button>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 flex flex-col justify-between shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="map-title" class="font-display font-bold text-lg sm:text-xl text-white">The Kallang — Dome Loop &amp; OCBC Square</h3>
+                            <p class="text-xs text-slate-400">Toggle tactical layers or click map markers to inspect checkpoints</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-action="toggle-layer" data-layer="safe" id="btn-layer-safe" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Safe Zone</span>
+                            </button>
+                            <button type="button" data-action="toggle-layer" data-layer="bases" id="btn-layer-bases" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400"></span><span>Bases</span>
+                            </button>
+                            <button type="button" data-action="toggle-layer" data-layer="hazards" id="btn-layer-hazards" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Hazards</span>
+                            </button>
+                            <button type="button" data-action="toggle-layer" data-layer="marshals" id="btn-layer-marshals" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Marshals</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 aspect-[16/11]">
+                        <svg id="arena-svg-map" viewBox="0 0 800 550" class="w-full h-full select-none">
+                            <defs>
+                                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1"/>
+                                </pattern>
+                                <pattern id="hazardHatch" width="14" height="14" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                                    <line x1="0" y1="0" x2="0" y2="14" stroke="#f43f5e" stroke-width="3" stroke-opacity="0.6" />
+                                </pattern>
+                                <radialGradient id="domeGrad" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#334155" />
+                                    <stop offset="70%" stop-color="#1e293b" />
+                                    <stop offset="100%" stop-color="#0f172a" />
+                                </radialGradient>
+                            </defs>
+                            <rect width="800" height="550" fill="#090d16" />
+                            <rect width="800" height="550" fill="url(#gridPattern)" />
+                            <g id="map-dynamic-layer"></g>
+                        </svg>
+
+                        <div id="map-pin-tooltip" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xs bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 rounded-2xl p-3.5 shadow-2xl transition-all">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span id="tooltip-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Checkpoint</span>
+                                    <h4 id="tooltip-title" class="font-bold text-white text-sm mt-1">Safe Respawn Base</h4>
+                                </div>
+                                <button type="button" data-action="hide-tooltip" class="text-slate-400 hover:text-white p-1">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="tooltip-desc" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-slate-800 text-xs">
+                        <div class="flex items-center gap-2 text-slate-300">
+                            <span class="w-3.5 h-3.5 rounded bg-emerald-500/30 border-2 border-emerald-400 shrink-0"></span>
+                            <span>Playable Safe Zone</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-300">
+                            <span class="w-3.5 h-3.5 rounded bg-rose-500/30 border-2 border-rose-500 shrink-0"></span>
+                            <span>Out-of-Bounds / Hazard</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-300">
+                            <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 border-2 border-slate-950 shrink-0"></span>
+                            <span>Safe Respawn Base</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-300">
+                            <span class="w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-slate-950 shrink-0"></span>
+                            <span>Marshal &amp; Hydration</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between shadow-xl space-y-5">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span id="zone-badge-tag" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">Sheltered Dome Loop + Plaza</span>
+                            <span class="text-xs font-semibold text-slate-400 flex items-center gap-1">
+                                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                                <span id="zone-capacity">15 – 40 Pax</span>
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 id="zone-detail-name" class="font-display text-2xl font-bold text-white">The Kallang (OCBC Square &amp; Loop)</h3>
+                            <p id="zone-detail-mrt" class="text-xs text-cyan-400 font-medium mt-1 flex items-center gap-1.5"></p>
+                        </div>
+
+                        <p id="zone-detail-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Surface Type</div>
+                                <div id="zone-surface" class="text-sm font-bold text-white mt-0.5"></div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Best Game Mode</div>
+                                <div id="zone-gamemode" class="text-sm font-bold text-emerald-400 mt-0.5"></div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-500/30 space-y-2">
+                            <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase tracking-wider">
+                                <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                                <span>Strict Out-of-Bounds &amp; Public Space Rules</span>
+                            </div>
+                            <ul id="zone-hazards-list" class="text-xs text-slate-300 space-y-1.5 list-disc list-inside"></ul>
+                        </div>
+                    </div>
+
+                    <button type="button" data-action="book-selected-zone" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all">
+                        <span>Select This Zone for Booking</span>
+                        <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- NEW SECTION: LIVE OPEN LOBBIES (JOIN SMALL GROUPS UP TO 50 PAX) -->
+    <section id="lobbies" class="py-14 sm:py-20 border-b border-slate-800/70 bg-slate-900/25">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">Don't Have 10 Friends?</span>
+                    <h2 class="font-display text-3xl font-bold text-white mt-1">Open Lobbies Looking for Players</h2>
+                    <p class="text-slate-400 mt-1 text-sm sm:text-base">Join an approved upcoming game as a solo player or small group (1–9 pax) to help hit the 10-pax minimum.</p>
+                </div>
+            </div>
+            <div id="open-lobbies-grid" class="grid md:grid-cols-3 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE SESSION BOOKING & ORGANIZER APPROVAL SYSTEM -->
+    <section id="book" class="py-16 sm:py-24 border-b border-slate-800/70 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                <div>
+                    <span class="text-emerald-400 font-bold text-xs uppercase tracking-widest">Squad Reservation</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Book Your Catching Session</h2>
+                    <p class="text-slate-400 mt-2 text-sm sm:text-base max-w-2xl">
+                        Choose your location, date, time slot, and group size (10–50 pax). Automatic conflict detection prevents double-booking approved slots.
+                    </p>
+                </div>
+                <div class="inline-flex p-1 rounded-2xl bg-slate-900 border border-slate-800 self-start md:self-auto">
+                    <button type="button" data-action="switch-role" data-role="player" id="role-btn-player" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold transition-all">
+                        🏃 Player View
+                    </button>
+                    <button type="button" data-action="switch-role" data-role="organizer" id="role-btn-organizer" class="px-4 py-2 rounded-xl text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5">
+                        <span>🛡️ Organizer Approval Mode</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8 items-start">
+                <form id="booking-form" class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 space-y-6 shadow-xl">
+                    <!-- Step 1: Location Buttons -->
+                    <div>
+                        <label class="block text-sm font-bold text-white mb-2.5">1. Choose Singapore Arena Location</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <button type="button" data-action="set-location" data-loc="Kallang Stadium" class="loc-btn active p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition-all">
+                                <div class="text-base mb-1">🏟️</div>
+                                <div class="font-bold text-sm text-white">Kallang Stadium</div>
+                                <div class="text-[11px] text-emerald-300">Best: 15–40 Pax</div>
+                            </button>
+                            <button type="button" data-action="set-location" data-loc="Jurong Lake Gardens" class="loc-btn p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-950 hover:border-slate-700 text-left transition-all">
+                                <div class="text-base mb-1">🌿</div>
+                                <div class="font-bold text-sm text-white">Jurong Lake Gardens</div>
+                                <div class="text-[11px] text-slate-400">Best: 20–50 Pax</div>
+                            </button>
+                            <button type="button" data-action="set-location" data-loc="Marina Barrage" class="loc-btn p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-950 hover:border-slate-700 text-left transition-all">
+                                <div class="text-base mb-1">🌊</div>
+                                <div class="font-bold text-sm text-white">Marina Barrage</div>
+                                <div class="text-[11px] text-slate-400">Casual: 10–25 Pax</div>
+                            </button>
+                        </div>
+                        <input type="hidden" id="selected-location" value="Kallang Stadium">
+                    </div>
+
+                    <!-- Step 2: Date & Game Mode -->
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="booking-date" class="block text-sm font-bold text-white mb-2">2. Select Session Date</label>
+                            <input type="date" id="booking-date" required class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label for="game-mode" class="block text-sm font-bold text-white mb-2">Preferred Catching Mode</label>
+                            <select id="game-mode" class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                                <option value="Classic Squad Tag">Classic Squad Tag (Chasers vs Runners)</option>
+                                <option value="Zombie Infection">Zombie Infection (Last Survivor Wins)</option>
+                                <option value="Freeze & Unfreeze Tag">Freeze &amp; Unfreeze Tactical Tag</option>
+                                <option value="Dome Circuit Manhunt">Dome Circuit Manhunt (360° Perimeter)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Time Slot -->
+                    <div>
+                        <label class="block text-sm font-bold text-white mb-2.5">3. Select Time Slot (2-Hour Arena Block)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <button type="button" data-action="set-slot" data-slot="Morning Sprint (8:30 AM – 10:30 AM)" class="slot-btn active p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition-all">
+                                <div class="flex items-center justify-between text-xs font-bold text-emerald-400">
+                                    <span>☀️ MORNING</span><span>Cooler</span>
+                                </div>
+                                <div class="font-bold text-sm text-white mt-1">8:30 AM – 10:30 AM</div>
+                                <div class="text-[11px] text-slate-300 mt-0.5">Low UV • Morning Breeze</div>
+                            </button>
+
+                            <button type="button" data-action="set-slot" data-slot="Late Afternoon (4:30 PM – 6:30 PM)" class="slot-btn p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-950 hover:border-slate-700 text-left transition-all">
+                                <div class="flex items-center justify-between text-xs font-bold text-amber-400">
+                                    <span>🌇 GOLDEN HOUR</span><span>Popular</span>
+                                </div>
+                                <div class="font-bold text-sm text-white mt-1">4:30 PM – 6:30 PM</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Sunset Vibes • High Energy</div>
+                            </button>
+
+                            <button type="button" data-action="set-slot" data-slot="Night Glow Tag (7:30 PM – 9:30 PM)" class="slot-btn p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-950 hover:border-slate-700 text-left transition-all">
+                                <div class="flex items-center justify-between text-xs font-bold text-cyan-400">
+                                    <span>🌙 NIGHT GLOW</span><span>LED Vests</span>
+                                </div>
+                                <div class="font-bold text-sm text-white mt-1">7:30 PM – 9:30 PM</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">No Sun • LED Armbands</div>
+                            </button>
+                        </div>
+                        <input type="hidden" id="selected-slot" value="Morning Sprint (8:30 AM – 10:30 AM)">
+                    </div>
+
+                    <!-- Conflict Warning Banner -->
+                    <div id="slot-conflict-alert" class="hidden p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2.5">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+                        <span><strong>Slot Conflict Detected:</strong> An approved booking already exists for this Arena, Date, and Time Slot. Please pick another slot or join the Open Lobby above.</span>
+                    </div>
+
+                    <!-- Step 4: Player Count Slider (10 - 50 Pax) -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label for="pax-slider" class="text-sm font-bold text-white">4. Squad Size (10 – 50 Pax)</label>
+                            <span id="pax-display" class="px-3 py-1 rounded-xl bg-emerald-500 text-slate-950 font-display font-bold text-base">20 Pax</span>
+                        </div>
+                        <input type="range" id="pax-slider" min="10" max="50" value="20" class="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>Min: 10 Pax (1 Marshal)</span>
+                            <span id="marshal-tier-label" class="text-emerald-400 font-semibold">Standard Squad • 2 Safety Marshals</span>
+                            <span>Max: 50 Pax (3 Marshals)</span>
+                        </div>
+                        <div id="zone-cap-warn" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200"></div>
+                    </div>
+
+                    <!-- Step 5: Organizer Details & Lobby Visibility -->
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="org-name" class="block text-sm font-bold text-white mb-2">5. Group / Organizer Name *</label>
+                            <input type="text" id="org-name" required placeholder="e.g. Tampines Runners / Marcus Tan" class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm placeholder:text-slate-500 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label for="org-contact" class="block text-sm font-bold text-white mb-2">WhatsApp / SG Mobile (+65) *</label>
+                            <input type="tel" id="org-contact" required placeholder="e.g. 9123 4567" class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm placeholder:text-slate-500 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- PDPA & Safety Waiver Checkbox -->
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-300 cursor-pointer">
+                        <input type="checkbox" id="pdpa-waiver" required class="mt-0.5 w-4 h-4 accent-emerald-500 rounded">
+                        <span>I confirm all players will wear covered athletic shoes, follow public park etiquette, and consent to TagGo contacting me via WhatsApp under <strong>Singapore PDPA</strong> for booking approval &amp; wet-weather updates.</span>
+                    </label>
+
+                    <button type="submit" id="submit-booking-btn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-base shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                        <span>Submit Booking for Organizer Approval</span>
+                    </button>
+                </form>
+
+                <!-- Live Booking Summary & Recent Queue -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-display font-bold text-lg text-white">Session Summary</h3>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Requires Approval</span>
+                        </div>
+
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Arena Zone:</span>
+                                <span id="sum-location" class="font-bold text-white">Kallang Stadium</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Date:</span>
+                                <span id="sum-date" class="font-bold text-white">Select a date</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Time Slot:</span>
+                                <span id="sum-slot" class="font-bold text-emerald-400 text-right">Morning Sprint (8:30 AM – 10:30 AM)</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Game Mode:</span>
+                                <span id="sum-mode" class="font-semibold text-slate-200">Classic Squad Tag</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Squad Size:</span>
+                                <span id="sum-pax" class="font-bold text-white">20 Players</span>
+                            </div>
+                            <div class="flex justify-between pt-3 border-t border-slate-800">
+                                <span class="text-slate-300 font-semibold">Est. Equipment &amp; Marshal Fee:</span>
+                                <span id="sum-price" class="font-display font-bold text-lg text-emerald-400">SGD $240 ($12/pax)</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 space-y-1">
+                            <div class="font-semibold text-slate-200">Included in every TagGo booking:</div>
+                            <div>✓ Sanitized team bibs, LED armbands &amp; First Aid kit</div>
+                            <div>✓ Free reschedule on NEA CAT 1 lightning alerts</div>
+                            <div>✓ 24-hour cancellation cutoff • PayNow only after approval</div>
+                        </div>
+                    </div>
+
+                    <div id="inline-queue-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 transition-all">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-white text-base">Live Booking Queue</h3>
+                                <p id="queue-subtitle" class="text-xs text-slate-400">Track approval status or switch to Organizer Mode</p>
+                            </div>
+                            <button type="button" data-action="toggle-drawer" class="text-xs font-bold text-emerald-400 hover:underline">Full Panel →</button>
+                        </div>
+                        <div id="mini-booking-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: RULES, REGULATIONS & SINGAPORE SAFETY PROTOCOLS -->
+    <section id="rules" class="py-16 sm:py-24 border-b border-slate-800/70 bg-slate-900/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl mb-10">
+                <span class="text-emerald-400 font-bold text-xs uppercase tracking-widest">Fair Play &amp; Duty of Care</span>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Gameplay Rules &amp; SG Safety Code</h2>
+                <p class="text-slate-400 mt-2 text-sm sm:text-base">
+                    Tailored for Singapore public parks and plazas—balancing high-speed tag with public courtesy, NEA weather safety, and zero-collision rules.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 mb-8">
+                <button type="button" data-action="switch-rule" data-ruletab="gameplay" id="ruletab-gameplay" class="rule-tab px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm transition-all">⚡ Gameplay &amp; Tagging Rules</button>
+                <button type="button" data-action="switch-rule" data-ruletab="safety" id="ruletab-safety" class="rule-tab px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-sm transition-all">🇸🇬 SG Safety &amp; Weather Code</button>
+                <button type="button" data-action="switch-rule" data-ruletab="checklist" id="ruletab-checklist" class="rule-tab px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-sm transition-all">🏆 Scoring &amp; Game Modes</button>
+            </div>
+
+            <div id="rule-content-gameplay" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold">01</div>
+                    <h3 class="font-bold text-lg text-white">The Two-Finger Shoulder Tap</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">A valid catch requires a controlled <strong>light tap on the shoulder, upper back, or arm</strong>. Shoving, grabbing clothing, or tripping results in an immediate 2-minute sin-bin.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center font-bold">02</div>
+                    <h3 class="font-bold text-lg text-white">Safe Base &amp; 15-Second Limit</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Runners may enter the cyan <strong>Safe Respawn Base</strong> to catch their breath or unfreeze teammates, but cannot camp inside for more than <strong>15 consecutive seconds</strong>.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center font-bold">03</div>
+                    <h3 class="font-bold text-lg text-white">No-Tag-Back &amp; 12-Min Rounds</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Each round runs for <strong>12 minutes</strong> with a 5-minute hydration break. Newly tagged players get a <strong>5-second grace sprint</strong> before tagging others.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center font-bold">04</div>
+                    <h3 class="font-bold text-lg text-white">Out-of-Bounds Elimination</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Stepping outside the green safe-zone boundary or entering red hazard buffers (waterfronts, ramps, cycling paths) counts as an automatic <strong>tag</strong>.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center font-bold">05</div>
+                    <h3 class="font-bold text-lg text-white">Footwear &amp; Public Park Rules</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Covered running shoes required—no sandals or studded cleats (prohibited on Jurong Lake lawns). At Marina Barrage, no cones or boundary tape may be laid.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center font-bold">06</div>
+                    <h3 class="font-bold text-lg text-white">Marshal Whistle Authority</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">One long whistle pauses all gameplay immediately for pedestrian crossings or safety checks. Two short blasts resume the match.</p>
+                </div>
+            </div>
+
+            <div id="rule-content-safety" class="hidden grid md:grid-cols-2 gap-6">
+                <div class="p-6 rounded-3xl bg-slate-900 border border-amber-500/30 space-y-3">
+                    <div class="flex items-center gap-2.5 text-amber-400 font-bold"><i data-lucide="cloud-lightning" class="w-5 h-5"></i><span>NEA Lightning Risk &amp; CAT 1 Protocol</span></div>
+                    <p class="text-sm text-slate-300 leading-relaxed">Marshals monitor the <strong>NEA myENV Lightning Risk System</strong> live. If CAT 1 triggers, play halts immediately. Kallang sessions can shift under sheltered OCBC Square; park sessions receive a free rain-check.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-rose-500/30 space-y-3">
+                    <div class="flex items-center gap-2.5 text-rose-400 font-bold"><i data-lucide="thermometer-sun" class="w-5 h-5"></i><span>Heat Stress &amp; Hydration Breaks</span></div>
+                    <p class="text-sm text-slate-300 leading-relaxed">Mandatory <strong>5-minute water breaks</strong> every 12–15 minutes. Squads above 25 pax include an isotonic hydration cooler at the Safe Base.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-cyan-500/30 space-y-3">
+                    <div class="flex items-center gap-2.5 text-cyan-400 font-bold"><i data-lucide="footprints" class="w-5 h-5"></i><span>Public Pedestrian Right-of-Way</span></div>
+                    <p class="text-sm text-slate-300 leading-relaxed">Public joggers, families, strollers, and cyclists ALWAYS have right-of-way. Players must slow down and yield when passing non-participants.</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-emerald-500/30 space-y-3">
+                    <div class="flex items-center gap-2.5 text-emerald-400 font-bold"><i data-lucide="heart-pulse" class="w-5 h-5"></i><span>Digital Indemnity &amp; First-Aid Readiness</span></div>
+                    <p class="text-sm text-slate-300 leading-relaxed">Approved bookings receive a shareable WhatsApp waiver link for all 10–50 participants, plus a Standard First Aid &amp; AED-trained Marshal on site.</p>
+                </div>
+            </div>
+
+            <div id="rule-content-checklist" class="hidden grid md:grid-cols-2 gap-6">
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-lg text-white flex items-center gap-2"><i data-lucide="trophy" class="w-5 h-5 text-emerald-400"></i><span>Match Scoring &amp; Power-Up System</span></h3>
+                    <ul class="text-sm text-slate-300 space-y-2">
+                        <li>• <strong>Chaser Tag Point:</strong> +100 pts per verified shoulder tap; +300 pts for clearing all runners before the 12-min buzzer.</li>
+                        <li>• <strong>Runner Survival Bonus:</strong> +250 pts for surviving a full round untagged; +50 pts per teammate unfreeze.</li>
+                        <li>• <strong>Safe Base Beacon:</strong> Touching 3 Safe Bases in one round unlocks a 10-second Speed Shield.</li>
+                    </ul>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-lg text-white flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5 text-cyan-400"></i><span>Signature Formats (10–50 Pax)</span></h3>
+                    <ul class="text-sm text-slate-300 space-y-2">
+                        <li>• <strong>Dome Circuit Manhunt:</strong> 5 Hunters stalk up to 35 Runners around the National Stadium 100PLUS Promenade.</li>
+                        <li>• <strong>Zombie Infection:</strong> Tagged runners put on a red armband and join the Chaser pack until 1 MVP remains.</li>
+                        <li>• <strong>Required Gear:</strong> Covered running shoes &amp; 750ml water bottle.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: ACTION SNAPSHOTS GALLERY -->
+    <section id="gallery" class="py-16 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-emerald-400 font-bold text-xs uppercase tracking-widest">Live Hunt Freeze-Frames</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Catching &amp; Hunting Action Snapshots</h2>
+                    <p class="text-slate-400 mt-2 text-sm sm:text-base">Click any tactical freeze-frame to inspect how catching, safe-base holds, and night neon hunts play out.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-action="filter-gallery" data-filter="all" class="gal-filter px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs transition-all">All Snapshots</button>
+                    <button type="button" data-action="filter-gallery" data-filter="urban" class="gal-filter px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-xs transition-all">Urban Chase</button>
+                    <button type="button" data-action="filter-gallery" data-filter="safe-base" class="gal-filter px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-xs transition-all">Safe Base Hold</button>
+                    <button type="button" data-action="filter-gallery" data-filter="night" class="gal-filter px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-xs transition-all">Night Neon Tag</button>
+                </div>
+            </div>
+
+            <div id="gallery-grid" class="grid sm:grid-cols-2 gap-6">
+                <!-- Snapshot 1 -->
+                <div data-category="urban" data-action="open-lightbox" data-snap="0" class="gallery-card clip-playing cursor-pointer group rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden shadow-xl hover:border-emerald-500/50 transition-all">
+                    <div class="clip-stage relative aspect-[16/10] overflow-hidden bg-slate-950">
+                        <img src="assets/snap1.jpg" alt="100PLUS Promenade Full-Sprint Shoulder Tag" class="absolute inset-0 w-full h-full object-cover anim-pan z-10" onerror="this.style.display='none'">
+                        <div class="absolute top-3 left-3 z-20 px-3 py-1 rounded-lg bg-slate-950/80 border border-orange-500/60 text-orange-300 text-[11px] font-bold backdrop-blur-sm">⚡ CHASER #04 • TAG LOCK</div>
+                        <svg viewBox="0 0 800 500" class="w-full h-full object-cover anim-pan">
+                            <defs>
+                                <linearGradient id="skyKallang" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+                                <radialGradient id="tagBurst" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95"/><stop offset="60%" stop-color="#f97316" stop-opacity="0.4"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+                            </defs>
+                            <rect width="800" height="500" fill="url(#skyKallang)"/>
+                            <path d="M 60,260 Q 400,40 740,260 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.5"/>
+                            <polygon points="0,260 800,260 800,500 0,500" fill="#090d16"/>
+                            <line class="anim-dash" x1="0" y1="330" x2="800" y2="330" stroke="#10b981" stroke-width="3" stroke-dasharray="18,12" opacity="0.6"/>
+                            <line class="anim-streak" x1="60" y1="300" x2="220" y2="300" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+                            <line class="anim-streak" x1="30" y1="365" x2="190" y2="365" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                            <g class="anim-lunge">
+                                <ellipse cx="45" cy="195" rx="65" ry="12" fill="#000" opacity="0.5"/>
+                                <path d="M 25,115 L -25,165 L -55,155" fill="none" stroke="#cbd5e1" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M 45,115 L 85,155 L 70,192" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M 15,55 L 65,45 L 55,118 L 15,118 Z" fill="#f97316" stroke="#fff" stroke-width="2"/>
+                                <text x="38" y="88" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">04</text>
+                                <circle cx="52" cy="24" r="19" fill="#fed7aa"/>
+                                <path d="M 62,55 L 148,46" fill="none" stroke="#fed7aa" stroke-width="14" stroke-linecap="round"/>
+                            </g>
+                            <g class="anim-dodge">
+                                <ellipse cx="50" cy="202" rx="65" ry="12" fill="#000" opacity="0.5"/>
+                                <path d="M 35,120 L -5,175 L -30,170" fill="none" stroke="#94a3b8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M 55,120 L 105,150 L 125,188" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M 25,52 L 75,48 L 65,122 L 25,122 Z" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                                <text x="48" y="90" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">12</text>
+                                <circle cx="55" cy="24" r="19" fill="#fde68a"/>
+                            </g>
+                            <g class="anim-spark">
+                                <circle cx="465" cy="292" r="46" fill="url(#tagBurst)"/>
+                                <polygon points="465,262 473,282 495,282 477,295 484,316 465,303 446,316 453,295 435,282 457,282" fill="#fde047" stroke="#f97316" stroke-width="2"/>
+                            </g>
+                            <rect x="20" y="20" width="175" height="32" rx="8" fill="#090d16" fill-opacity="0.85" stroke="#f97316"/>
+                            <text x="107" y="40" fill="#fb923c" font-size="12" font-weight="bold" text-anchor="middle">⚡ CHASER #04 • TAG LOCK</text>
+                        </svg>
+                        <button type="button" data-action="toggle-clip" onclick="event.stopPropagation()" class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">⏸ Pause Clip</button>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between"><span class="text-xs font-bold text-orange-400 uppercase tracking-wider">Urban Chase • Two-Finger Shoulder Tap</span><span class="text-xs text-slate-400">36 Pax Lobby</span></div>
+                        <h3 class="font-bold text-lg text-white mt-1">100PLUS Promenade Full-Sprint Shoulder Tag</h3>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Chaser #04 closes a 4-meter gap along the covered National Stadium dome perimeter to land a clean two-finger shoulder tap on Runner #12.</p>
+                    </div>
+                </div>
+
+                <!-- Snapshot 2 -->
+                <div data-category="safe-base" data-action="open-lightbox" data-snap="1" class="gallery-card clip-playing cursor-pointer group rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden shadow-xl hover:border-emerald-500/50 transition-all">
+                    <div class="clip-stage relative aspect-[16/10] overflow-hidden bg-slate-950">
+                        <img src="assets/snap2.jpg" alt="Last-Second Safe Base Slide and Unfreeze" class="absolute inset-0 w-full h-full object-cover anim-pan z-10" onerror="this.style.display='none'">
+                        <div class="absolute top-3 left-3 z-20 px-3 py-1 rounded-lg bg-slate-950/80 border border-cyan-500/60 text-cyan-300 text-[11px] font-bold backdrop-blur-sm">🛡️ SAFE BASE SANCTUARY HOLD</div>
+                        <svg viewBox="0 0 800 500" class="w-full h-full object-cover anim-pan">
+                            <rect width="800" height="500" fill="#064e3b"/>
+                            <rect x="0" y="210" width="800" height="65" fill="#0369a1" opacity="0.5"/>
+                            <rect x="0" y="260" width="800" height="240" fill="#052e16"/>
+                            <ellipse class="anim-safe-pulse" cx="590" cy="395" rx="135" ry="52" fill="#22d3ee" fill-opacity="0.22" stroke="#22d3ee" stroke-width="4" stroke-dasharray="12,8"/>
+                            <text x="590" y="402" fill="#67e8f9" font-size="16" font-weight="900" text-anchor="middle">SAFE BASE (11s / 15s)</text>
+                            <g class="anim-lunge" style="transform-origin:170px 235px;">
+                                <path d="M -80,-5 L -105,55 M -60,-5 L -30,55" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round"/>
+                                <rect x="-87" y="-65" width="44" height="65" rx="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
+                                <text x="-65" y="-26" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">09</text>
+                                <circle cx="-65" cy="-86" r="18" fill="#fed7aa"/>
+                            </g>
+                            <g transform="translate(520, 225)">
+                                <path d="M 30,105 L 5,160 M 55,105 L 90,155" stroke="#f8fafc" stroke-width="14" stroke-linecap="round"/>
+                                <rect x="22" y="45" width="46" height="65" rx="8" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                                <text x="45" y="84" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">21</text>
+                                <circle cx="45" cy="24" r="18" fill="#fde68a"/>
+                            </g>
+                            <rect x="20" y="20" width="210" height="32" rx="8" fill="#090d16" fill-opacity="0.85" stroke="#22d3ee"/>
+                            <text x="125" y="40" fill="#67e8f9" font-size="12" font-weight="bold" text-anchor="middle">🛡️ SAFE BASE SANCTUARY HOLD</text>
+                        </svg>
+                        <button type="button" data-action="toggle-clip" onclick="event.stopPropagation()" class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">⏸ Pause Clip</button>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between"><span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Safe Base Hold • Lakeside Lawn</span><span class="text-xs text-slate-400">28 Pax Lobby</span></div>
+                        <h3 class="font-bold text-lg text-white mt-1">Last-Second Safe Base Slide &amp; Unfreeze</h3>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Runner #21 reaches the cyan Lakeside Safe Base milliseconds ahead of Chaser #09, triggering a 15-second cooldown.</p>
+                    </div>
+                </div>
+
+                <!-- Snapshot 3 -->
+                <div data-category="night" data-action="open-lightbox" data-snap="2" class="gallery-card clip-playing cursor-pointer group rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden shadow-xl hover:border-emerald-500/50 transition-all">
+                    <div class="clip-stage relative aspect-[16/10] overflow-hidden bg-slate-950">
+                        <img src="assets/snap3.jpg" alt="Marina Barrage Double-Hunter Pincer Evasion" class="absolute inset-0 w-full h-full object-cover anim-pan z-10" onerror="this.style.display='none'">
+                        <div class="absolute top-3 left-3 z-20 px-3 py-1 rounded-lg bg-slate-950/80 border border-rose-500/60 text-rose-300 text-[11px] font-bold backdrop-blur-sm">🌙 NIGHT NEON PINCER HUNT</div>
+                        <svg viewBox="0 0 800 500" class="w-full h-full object-cover anim-pan">
+                            <rect width="800" height="500" fill="#050811"/>
+                            <g opacity="0.55">
+                                <rect x="90" y="110" width="26" height="140" fill="#1e293b"/><rect x="130" y="110" width="26" height="140" fill="#1e293b"/><rect x="170" y="110" width="26" height="140" fill="#1e293b"/>
+                                <path d="M 70,110 L 225,102 L 220,118 L 70,118 Z" fill="#38bdf8"/>
+                                <circle cx="650" cy="155" r="58" fill="none" stroke="#34d399" stroke-width="3"/>
+                            </g>
+                            <rect x="0" y="250" width="800" height="250" fill="#071318"/>
+                            <line class="anim-dash" x1="0" y1="265" x2="800" y2="265" stroke="#f43f5e" stroke-width="3" stroke-dasharray="10,8"/>
+                            <g transform="translate(180, 240)">
+                                <path d="M 20,105 L -10,165 M 45,105 L 75,165" stroke="#64748b" stroke-width="14" stroke-linecap="round"/>
+                                <rect class="anim-neon" x="15" y="45" width="45" height="65" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+                                <circle cx="38" cy="24" r="18" fill="#cbd5e1"/>
+                                <text x="38" y="84" fill="#f43f5e" font-size="13" font-weight="900" text-anchor="middle">H1</text>
+                            </g>
+                            <g transform="translate(375, 255)">
+                                <path d="M 22,105 L -5,170 M 48,105 L 82,165" stroke="#f8fafc" stroke-width="15" stroke-linecap="round"/>
+                                <rect class="anim-neon" x="16" y="45" width="48" height="65" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="3"/>
+                                <circle cx="40" cy="24" r="18" fill="#fde68a"/>
+                                <text x="40" y="84" fill="#34d399" font-size="14" font-weight="900" text-anchor="middle">07</text>
+                            </g>
+                            <rect x="20" y="20" width="205" height="32" rx="8" fill="#090d16" fill-opacity="0.9" stroke="#f43f5e"/>
+                            <text x="122" y="40" fill="#fda4af" font-size="12" font-weight="bold" text-anchor="middle">🌙 NIGHT NEON PINCER HUNT</text>
+                        </svg>
+                        <button type="button" data-action="toggle-clip" onclick="event.stopPropagation()" class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">⏸ Pause Clip</button>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between"><span class="text-xs font-bold text-rose-400 uppercase tracking-wider">Night Neon Tag • Pincer Trap</span><span class="text-xs text-slate-400">24 Pax Lobby</span></div>
+                        <h3 class="font-bold text-lg text-white mt-1">Marina Barrage Double-Hunter Pincer Evasion</h3>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Equipped with glowing LED slap bands, Hunters flank across the Green Roof while Runner #07 sprints through the center gap.</p>
+                    </div>
+                </div>
+
+                <!-- Snapshot 4 -->
+                <div data-category="urban" data-action="open-lightbox" data-snap="3" class="gallery-card clip-playing cursor-pointer group rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden shadow-xl hover:border-emerald-500/50 transition-all">
+                    <div class="clip-stage relative aspect-[16/10] overflow-hidden bg-slate-950">
+                        <img src="assets/snap4.jpg" alt="Sheltered Canopy 180-Degree Pillar Cutback" class="absolute inset-0 w-full h-full object-cover anim-pan z-10" onerror="this.style.display='none'">
+                        <div class="absolute top-3 left-3 z-20 px-3 py-1 rounded-lg bg-slate-950/80 border border-emerald-500/60 text-emerald-300 text-[11px] font-bold backdrop-blur-sm">↪️ 180° PILLAR JUKE EVASION</div>
+                        <svg viewBox="0 0 800 500" class="w-full h-full object-cover anim-pan">
+                            <rect width="800" height="500" fill="#0f172a"/>
+                            <polygon points="0,0 800,0 720,120 80,120" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                            <rect x="0" y="340" width="800" height="160" fill="#090d16"/>
+                            <rect x="355" y="110" width="90" height="295" rx="10" fill="#334155" stroke="#64748b" stroke-width="3"/>
+                            <g transform="translate(215, 215)">
+                                <path d="M 30,105 L -15,160 M 55,105 L 95,155" stroke="#cbd5e1" stroke-width="14" stroke-linecap="round"/>
+                                <rect x="20" y="45" width="46" height="65" rx="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
+                                <text x="43" y="84" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">15</text>
+                                <circle cx="48" cy="24" r="18" fill="#fed7aa"/>
+                            </g>
+                            <g transform="translate(480, 220)">
+                                <path d="M 25,105 L 5,165 M 48,105 L 88,155" stroke="#f8fafc" stroke-width="14" stroke-linecap="round"/>
+                                <rect x="18" y="45" width="46" height="65" rx="8" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                                <text x="41" y="84" fill="#090d16" font-size="14" font-weight="900" text-anchor="middle">33</text>
+                                <circle cx="41" cy="24" r="18" fill="#fde68a"/>
+                            </g>
+                            <path class="anim-dash" d="M 320,385 Q 400,440 495,380" fill="none" stroke="#34d399" stroke-width="4" stroke-dasharray="8,6"/>
+                            <rect x="20" y="20" width="215" height="32" rx="8" fill="#090d16" fill-opacity="0.85" stroke="#34d399"/>
+                            <text x="127" y="40" fill="#34d399" font-size="12" font-weight="bold" text-anchor="middle">↪️ 180° PILLAR JUKE EVASION</text>
+                        </svg>
+                        <button type="button" data-action="toggle-clip" onclick="event.stopPropagation()" class="absolute bottom-3 left-3 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">⏸ Pause Clip</button>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between"><span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Urban Chase • Pillar Fake-Out</span><span class="text-xs text-slate-400">40 Pax Lobby</span></div>
+                        <h3 class="font-bold text-lg text-white mt-1">Sheltered Canopy 180° Pillar Cutback</h3>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Runner #33 uses structural Pillar B4 under OCBC Square to break line-of-sight and reverse direction past Chaser #15.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- LIGHTBOX MODAL -->
+    <div id="gallery-lightbox" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+                <div>
+                    <span id="lb-tag" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400"></span>
+                    <h3 id="lb-title" class="font-display font-bold text-lg text-white"></h3>
+                </div>
+                <button type="button" data-action="close-lightbox" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="lb-visual" class="w-full bg-slate-950 aspect-[16/10]"></div>
+            <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900">
+                <p id="lb-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+                <a href="#book" data-action="close-lightbox" class="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs text-center">Book This Arena →</a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-slate-950 border-t border-slate-800/80 py-10 text-sm text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-bold"><i data-lucide="zap" class="w-4 h-4 fill-slate-950"></i></div>
+                <span class="font-display font-bold text-white">TagGo</span>
+                <span class="text-xs text-slate-500">• Singapore Outdoor Tag League</span>
+            </div>
+            <div class="text-xs text-slate-500 text-center sm:text-right">The Kallang • Jurong Lake Gardens • Marina Barrage | Capacity: 10–50 Pax per Arena</div>
+        </div>
+    </footer>
+
+    <!-- SLIDE-OVER ADMIN DRAWER -->
+    <div id="admin-drawer-backdrop" data-action="close-drawer" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <aside id="admin-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-slate-900 border-l border-slate-800 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                <div>
+                    <h3 class="font-display font-bold text-white text-base">Bookings &amp; Organizer Approval</h3>
+                    <p class="text-xs text-slate-400">Approve, request PayNow deposit, or copy WhatsApp reply</p>
+                </div>
+            </div>
+            <button type="button" data-action="close-drawer" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="px-5 py-3 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between">
+            <div class="text-xs text-amber-200"><strong>Organizer Controls:</strong> Manage squad slot approvals below.</div>
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold uppercase">Admin Active</span>
+        </div>
+
+        <div id="drawer-booking-list" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+        <div class="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
+            <span>Approved squads get a ready-to-send WhatsApp message</span>
+            <button type="button" data-action="close-drawer" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold">Close</button>
+        </div>
+    </aside>
+
+    <script>
+        const ZONES_DATA = {
+            kallang: {
+                id: 'kallang',
+                name: 'The Kallang (OCBC Square & Loop)',
+                mapTitle: 'The Kallang — National Stadium Dome Loop & OCBC Square',
+                badge: 'Sheltered Dome Loop + Plaza',
+                capacity: '15 – 40 Pax',
+                maxRec: 40,
+                mrt: 'Nearest MRT: Stadium MRT (CC6) Exit A & B — Direct concourse link',
+                desc: 'Wrap-around urban circuit encompassing the National Stadium outer 100PLUS Promenade and OCBC Square plaza. Sheltered canopy makes it the top wet-weather backup.',
+                surface: 'Promenade Track & Anti-Slip Granite',
+                gameMode: 'Dome Circuit Manhunt',
+                hazards: [
+                    'Inner National Stadium Bowl / Pitch (Restricted ticketed zone)',
+                    'Kallang Basin waterfront railings (2m buffer)',
+                    'Kallang Wave Mall glass doors, escalators & taxi drop-off'
+                ],
+                svgContent: `
+                    <path d="M 0,435 Q 360,405 800,455 L 800,550 L 0,550 Z" fill="#0c2d48" />
+                    <text x="360" y="512" fill="#38bdf8" font-size="13" font-weight="bold" text-anchor="middle" opacity="0.8">KALLANG BASIN (OUT OF BOUNDS)</text>
+                    <g class="map-layer-safe">
+                        <ellipse cx="400" cy="215" rx="285" ry="155" fill="#10b981" fill-opacity="0.18" stroke="#34d399" stroke-width="3.5" stroke-dasharray="10,5" />
+                        <rect x="205" y="315" width="390" height="90" rx="16" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-width="3" stroke-dasharray="8,5" />
+                        <text x="400" y="45" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">✅ 100PLUS PROMENADE SAFE LOOP</text>
+                        <text x="400" y="393" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">✅ OCBC SQUARE SHELTERED PLAZA</text>
+                    </g>
+                    <ellipse cx="400" cy="215" rx="185" ry="98" fill="url(#domeGrad)" stroke="#64748b" stroke-width="3" />
+                    <text x="400" y="210" fill="#f8fafc" font-size="15" font-weight="bold" text-anchor="middle">NATIONAL STADIUM DOME</text>
+                    <text x="400" y="230" fill="#94a3b8" font-size="11" text-anchor="middle">(Inner Pitch Restricted • Outer Loop Playable)</text>
+                    <g class="map-layer-hazards">
+                        <ellipse cx="400" cy="215" rx="178" ry="92" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6,4" />
+                        <rect x="30" y="410" width="740" height="32" rx="6" fill="url(#hazardHatch)" stroke="#f43f5e" stroke-width="2" />
+                        <text x="400" y="430" fill="#fda4af" font-size="10" font-weight="bold" text-anchor="middle">⚠️ WATERFRONT PARAPET BUFFER — NO RUNNING</text>
+                        <rect x="695" y="125" width="90" height="190" rx="10" fill="url(#hazardHatch)" stroke="#f43f5e" stroke-width="2" />
+                        <text x="740" y="220" fill="#fda4af" font-size="10" font-weight="bold" text-anchor="middle" transform="rotate(90 740 220)">MALL DOORS / TAXI BAY</text>
+                    </g>
+                    <g class="map-layer-bases">
+                        <g class="cursor-pointer" data-pin-title="OCBC Square Safe Base" data-pin-badge="South Sanctuary" data-pin-desc="Main respawn & unfreeze zone in OCBC Square. Max 15s stay; chasers must hold 3m perimeter.">
+                            <circle cx="400" cy="355" r="26" fill="#22d3ee" fill-opacity="0.28" stroke="#22d3ee" stroke-width="2.5" />
+                            <circle cx="400" cy="355" r="8" fill="#22d3ee" />
+                            <text x="400" y="343" fill="#67e8f9" font-size="10" font-weight="bold" text-anchor="middle">SOUTH SAFE BASE</text>
+                        </g>
+                    </g>
+                    <g class="map-layer-marshals">
+                        <g class="cursor-pointer" data-pin-title="Stadium MRT Exit A Marshal Hub" data-pin-badge="HQ & Hydration" data-pin-desc="Primary check-in, bib distribution & First Aid right outside Stadium MRT Exit A.">
+                            <circle cx="235" cy="355" r="13" fill="#fbbf24" stroke="#090d16" stroke-width="2.5" />
+                            <text x="235" y="380" fill="#fde68a" font-size="10" font-weight="bold" text-anchor="middle">MRT EXIT A / H2O</text>
+                        </g>
+                    </g>
+                `
+            },
+            jurong: {
+                id: 'jurong',
+                name: 'Jurong Lake Gardens (Lakeside Field)',
+                mapTitle: 'Jurong Lake Gardens — Lakeside Field & Lawn',
+                badge: 'Expansive Grass Turf',
+                capacity: '20 – 50 Pax',
+                maxRec: 50,
+                mrt: 'Nearest MRT: Lakeside MRT (EW26) — 6 mins walk via North Entrance',
+                desc: 'Wide-open emerald grass lawns at Lakeside Field & Butterfly Field. Ideal for large 30–50 pax squads, Capture-the-Flag hybrids, and long-sprint evasion.',
+                surface: 'Natural Zoysia Grass Lawn',
+                gameMode: 'Freeze Tag & Capture the Flag',
+                hazards: [
+                    'Jurong Lake edge & Rasau Walk boardwalks (no water entry)',
+                    'Clusia Cove & Forest Ramble (closed Mondays)',
+                    'Shared NParks cycling/PMD tracks — no studded footwear'
+                ],
+                svgContent: `
+                    <path d="M 0,0 L 230,0 Q 190,275 250,550 L 0,550 Z" fill="#0c2d48" />
+                    <text x="105" y="275" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle" opacity="0.75">JURONG LAKE</text>
+                    <g class="map-layer-safe">
+                        <polygon points="295,65 675,65 675,485 295,485" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-width="3.5" stroke-dasharray="10,5" />
+                        <text x="485" y="100" fill="#34d399" font-size="15" font-weight="bold" text-anchor="middle">✅ PLAYABLE SAFE ZONE (LAKESIDE FIELD)</text>
+                    </g>
+                    <g class="map-layer-hazards">
+                        <path d="M 215,15 L 265,15 Q 230,275 280,535 L 230,535 Q 185,275 215,15 Z" fill="url(#hazardHatch)" stroke="#f43f5e" stroke-width="2" />
+                        <rect x="705" y="30" width="70" height="490" rx="8" fill="url(#hazardHatch)" stroke="#f43f5e" stroke-width="2" />
+                        <text x="740" y="275" fill="#fda4af" font-size="11" font-weight="bold" text-anchor="middle" transform="rotate(90 740 275)">PUBLIC CYCLING PATH (OUT OF BOUNDS)</text>
+                    </g>
+                    <g class="map-layer-bases">
+                        <g class="cursor-pointer" data-pin-title="Lakeside Safe Base" data-pin-badge="Central Lawn Sanctuary" data-pin-desc="Designated unfreeze & respawn sanctuary. 15-second max stay rule applies.">
+                            <circle cx="485" cy="275" r="36" fill="#22d3ee" fill-opacity="0.25" stroke="#22d3ee" stroke-width="3" />
+                            <circle cx="485" cy="275" r="10" fill="#22d3ee" />
+                            <text x="485" y="328" fill="#67e8f9" font-size="12" font-weight="bold" text-anchor="middle">SAFE BASE</text>
+                        </g>
+                    </g>
+                    <g class="map-layer-marshals">
+                        <g class="cursor-pointer" data-pin-title="Hydration & Bag Drop" data-pin-badge="Lakeside Entrance" data-pin-desc="Shaded area for squad bags, water coolers, and safety briefing.">
+                            <circle cx="620" cy="145" r="14" fill="#fbbf24" stroke="#090d16" stroke-width="3" />
+                            <text x="620" y="175" fill="#fde68a" font-size="11" font-weight="bold" text-anchor="middle">MARSHAL / H2O</text>
+                        </g>
+                    </g>
+                `
+            },
+            marina: {
+                id: 'marina',
+                name: 'Marina Barrage (Green Roof)',
+                mapTitle: 'Marina Barrage — Green Roof (Casual Sunset Tag)',
+                badge: 'Casual Only • No Cones',
+                capacity: '10 – 25 Pax',
+                maxRec: 25,
+                mrt: 'Nearest MRT: Gardens by the Bay (TE22) Exit 1 — 5 mins walk',
+                desc: 'Play casual tag with a panoramic view of Marina Bay Sands. Per PUB etiquette, no competitive sports, cones, or boundary tape are permitted—use natural landmarks.',
+                surface: 'Manicured Rooftop Grass Turf',
+                gameMode: 'Night Glow Tag & Classic Catch',
+                hazards: [
+                    'Rooftop perimeter parapet walls & sloped concrete ramps (3m buffer)',
+                    'Water Playground & crowded weekend picnic/kite zones',
+                    'PUB rule: No cones, tape, speakers, or competitive sports'
+                ],
+                svgContent: `
+                    <rect x="0" y="0" width="800" height="550" fill="#082032" />
+                    <ellipse cx="400" cy="275" rx="310" ry="215" fill="#0f172a" stroke="#475569" stroke-width="3" />
+                    <g class="map-layer-hazards">
+                        <ellipse cx="400" cy="275" rx="295" ry="200" fill="url(#hazardHatch)" stroke="#f43f5e" stroke-width="2.5" />
+                        <text x="400" y="96" fill="#fda4af" font-size="11" font-weight="bold" text-anchor="middle">⚠️ ROOFTOP PARAPET &amp; RAMP BUFFER (3M NO-GO)</text>
+                    </g>
+                    <g class="map-layer-safe">
+                        <ellipse cx="400" cy="275" rx="240" ry="150" fill="#10b981" fill-opacity="0.2" stroke="#34d399" stroke-width="3.5" stroke-dasharray="10,5" />
+                        <text x="400" y="160" fill="#34d399" font-size="15" font-weight="bold" text-anchor="middle">✅ PLAYABLE SAFE ZONE (GREEN ROOF)</text>
+                    </g>
+                    <g class="map-layer-bases">
+                        <g class="cursor-pointer" data-pin-title="Skyline Safe Base" data-pin-badge="Center Roof Circle" data-pin-desc="Central safe zone facing Marina Bay Sands. Natural grass landmark—no cones.">
+                            <circle cx="400" cy="275" r="35" fill="#22d3ee" fill-opacity="0.25" stroke="#22d3ee" stroke-width="3" />
+                            <circle cx="400" cy="275" r="10" fill="#22d3ee" />
+                            <text x="400" y="326" fill="#67e8f9" font-size="12" font-weight="bold" text-anchor="middle">SAFE BASE</text>
+                        </g>
+                    </g>
+                    <g class="map-layer-marshals">
+                        <g class="cursor-pointer" data-pin-title="Marshal & LED Gear Station" data-pin-badge="Top of Green Ramp" data-pin-desc="Collect LED glow wristbands for evening sessions.">
+                            <circle cx="235" cy="275" r="14" fill="#fbbf24" stroke="#090d16" stroke-width="3" />
+                            <text x="235" y="305" fill="#fde68a" font-size="11" font-weight="bold" text-anchor="middle">MARSHAL / H2O</text>
+                        </g>
+                    </g>
+                `
+            }
+        };
+
+        const OPEN_LOBBIES = [
+            { id: 'LOB-01', location: 'Kallang Stadium', date: '2026-12-05', slot: 'Late Afternoon (4:30 PM – 6:30 PM)', mode: 'Dome Circuit Manhunt', joined: 18, cap: 40 },
+            { id: 'LOB-02', location: 'Jurong Lake Gardens', date: '2026-12-06', slot: 'Morning Sprint (8:30 AM – 10:30 AM)', mode: 'Classic Squad Tag', joined: 9, cap: 50 },
+            { id: 'LOB-03', location: 'Marina Barrage', date: '2026-12-12', slot: 'Night Glow Tag (7:30 PM – 9:30 PM)', mode: 'Classic Squad Tag', joined: 14, cap: 25 }
+        ];
+
+        const GALLERY_SNAPSHOTS = [
+            { tag: 'Urban Chase • Two-Finger Shoulder Tap', title: '100PLUS Promenade Full-Sprint Shoulder Tag', desc: 'Chaser #04 closes a 4-meter gap along the covered National Stadium dome perimeter to land a clean two-finger shoulder tap on Runner #12.' },
+            { tag: 'Safe Base Hold • Lakeside Lawn', title: 'Last-Second Safe Base Slide & Unfreeze', desc: 'Runner #21 reaches the cyan Lakeside Safe Base milliseconds ahead of Chaser #09, triggering a 15-second cooldown before sprinting back out.' },
+            { tag: 'Night Neon Tag • Pincer Trap', title: 'Marina Barrage Double-Hunter Pincer Evasion', desc: 'Equipped with glowing red and cyan LED slap bands, two Hunters coordinate a flank on the Green Roof while Runner #07 sprints through the center gap.' },
+            { tag: 'Urban Chase • Pillar Fake-Out', title: 'Sheltered Canopy 180° Pillar Cutback', desc: 'Runner #33 uses structural Pillar B4 under the OCBC Square canopy to break line-of-sight and reverse direction past Chaser #15\'s lunge.' }
+        ];
+
+        let currentZoneKey = 'kallang';
+        let activeRole = 'player';
+        let mapLayers = { safe: true, bases: true, hazards: true, marshals: true };
+
+        const DEFAULT_BOOKINGS = [
+            { id: 'TGO-804', location: 'Kallang Stadium', date: '2026-12-05', slot: 'Late Afternoon (4:30 PM – 6:30 PM)', mode: 'Dome Circuit Manhunt', pax: 32, organizer: 'NUS Computing Freshmen', contact: '9821 4410', status: 'Approved' },
+            { id: 'TGO-805', location: 'Marina Barrage', date: '2026-12-06', slot: 'Night Glow Tag (7:30 PM – 9:30 PM)', mode: 'Classic Squad Tag', pax: 22, organizer: 'Rachel Lim & Bishan Squad', contact: '8742 1190', status: 'Pending Approval' },
+            { id: 'TGO-806', location: 'Jurong Lake Gardens', date: '2026-12-12', slot: 'Morning Sprint (8:30 AM – 10:30 AM)', mode: 'Freeze & Unfreeze Tag', pax: 40, organizer: 'Westside Athletics', contact: '9104 7723', status: 'Pending Approval' }
+        ];
+
+        let bookings = (() => {
+            try {
+                const s = localStorage.getItem('taggo_v2_bookings');
+                if (s) { const p = JSON.parse(s); if (Array.isArray(p) && p.length) return p; }
+            } catch (e) {}
+            return [...DEFAULT_BOOKINGS];
+        })();
+
+        function saveBookings() {
+            try { localStorage.setItem('taggo_v2_bookings', JSON.stringify(bookings)); } catch (e) {}
+        }
+
+        function initApp() {
+            if (window.lucide) lucide.createIcons();
+            const dateInput = document.getElementById('booking-date');
+            if (dateInput) {
+                dateInput.value = '2026-12-05';
+                dateInput.min = '2026-12-01';
+                dateInput.addEventListener('change', updateBookingSummary);
+            }
+            document.getElementById('game-mode')?.addEventListener('change', updateBookingSummary);
+            document.getElementById('pax-slider')?.addEventListener('input', (e) => updatePax(e.target.value));
+            document.getElementById('booking-form')?.addEventListener('submit', handleBookingSubmit);
+
+            selectZone('kallang');
+            renderOpenLobbies();
+            updateBookingSummary();
+            renderBookings();
+        }
+
+        document.addEventListener('click', (e) => {
+            const pinEl = e.target.closest('[data-pin-title]');
+            if (pinEl) {
+                showMapTooltip(pinEl.getAttribute('data-pin-title'), pinEl.getAttribute('data-pin-badge'), pinEl.getAttribute('data-pin-desc'));
+                return;
+            }
+            const actionEl = e.target.closest('[data-action]');
+            if (!actionEl) return;
+            const action = actionEl.getAttribute('data-action');
+
+            if (action === 'select-zone') selectZone(actionEl.getAttribute('data-zone'));
+            else if (action === 'toggle-layer') toggleMapLayer(actionEl.getAttribute('data-layer'));
+            else if (action === 'hide-tooltip') hideMapTooltip();
+            else if (action === 'book-selected-zone') bookSelectedZone();
+            else if (action === 'set-location') setBookingLocation(actionEl.getAttribute('data-loc'));
+            else if (action === 'set-slot') setBookingSlot(actionEl.getAttribute('data-slot'));
+            else if (action === 'switch-role') switchRoleView(actionEl.getAttribute('data-role'));
+            else if (action === 'switch-rule') switchRuleTab(actionEl.getAttribute('data-ruletab'));
+            else if (action === 'filter-gallery') filterGallery(actionEl.getAttribute('data-filter'));
+            else if (action === 'open-lightbox') openLightbox(parseInt(actionEl.getAttribute('data-snap'), 10), actionEl);
+            else if (action === 'close-lightbox') closeLightbox();
+            else if (action === 'toggle-drawer') toggleAdminDrawer();
+            else if (action === 'close-drawer') toggleAdminDrawer(false);
+            else if (action === 'booking-status') updateBookingStatus(actionEl.getAttribute('data-id'), actionEl.getAttribute('data-status'));
+            else if (action === 'copy-whatsapp') copyWhatsAppMsg(actionEl.getAttribute('data-id'));
+            else if (action === 'join-lobby') joinLobby(actionEl.getAttribute('data-lobby-id'));
+            else if (action === 'toggle-clip') toggleClipMotion(actionEl);
+        });
+
+        function toggleClipMotion(btn) {
+            const card = btn.closest('.gallery-card');
+            if (!card) return;
+            const isPlaying = card.classList.contains('clip-playing');
+            card.classList.toggle('clip-playing', !isPlaying);
+            card.classList.toggle('clip-paused', isPlaying);
+            btn.textContent = isPlaying ? '▶ Play Clip' : '⏸ Pause Clip';
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+        else initApp();
+
+        function renderOpenLobbies() {
+            const grid = document.getElementById('open-lobbies-grid');
+            grid.innerHTML = OPEN_LOBBIES.map(l => {
+                const pct = Math.min(100, Math.round((l.joined / l.cap) * 100));
+                const minMet = l.joined >= 10;
+                return `
+                    <div class="p-5 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="text-xs font-bold text-cyan-400">${l.id}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${minMet ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}">
+                                    ${minMet ? 'Game On (10+ Met)' : 'Needs ' + (10 - l.joined) + ' more'}
+                                </span>
+                            </div>
+                            <h3 class="font-bold text-white text-base">${l.location}</h3>
+                            <p class="text-xs text-slate-400 mt-1">${l.date} • ${l.slot}</p>
+                            <p class="text-xs text-slate-300 mt-0.5">${l.mode}</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-400">Players Joined</span>
+                                <span class="font-bold text-white">${l.joined} / ${l.cap} pax</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            <button type="button" data-action="join-lobby" data-lobby-id="${l.id}" class="w-full mt-2 py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-white font-bold text-xs transition-all">
+                                + Reserve 1 Spot in Lobby
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function joinLobby(lobbyId) {
+            const l = OPEN_LOBBIES.find(x => x.id === lobbyId);
+            if (!l || l.joined >= l.cap) return;
+            l.joined += 1;
+            renderOpenLobbies();
+            showToast(`Spot reserved in ${l.location} (${l.joined}/${l.cap} pax)!`, 'success');
+        }
+
+        function selectZone(key) {
+            currentZoneKey = key;
+            const zone = ZONES_DATA[key];
+            if (!zone) return;
+
+            document.querySelectorAll('.zone-tab').forEach(tab => {
+                tab.classList.remove('border-emerald-500', 'bg-emerald-500/10');
+                tab.classList.add('border-slate-800', 'bg-slate-900/70');
+            });
+            document.getElementById(`tab-${key}`)?.classList.replace('border-slate-800', 'border-emerald-500');
+            document.getElementById(`tab-${key}`)?.classList.replace('bg-slate-900/70', 'bg-emerald-500/10');
+
+            document.getElementById('map-title').textContent = zone.mapTitle;
+            document.getElementById('map-dynamic-layer').innerHTML = zone.svgContent;
+            applyAllLayerVisibilities();
+            hideMapTooltip();
+
+            document.getElementById('zone-badge-tag').textContent = zone.badge;
+            document.getElementById('zone-capacity').textContent = zone.capacity;
+            document.getElementById('zone-detail-name').textContent = zone.name;
+            document.getElementById('zone-detail-mrt').innerHTML = `<i data-lucide="train-front" class="w-4 h-4"></i><span>${zone.mrt}</span>`;
+            document.getElementById('zone-detail-desc').textContent = zone.desc;
+            document.getElementById('zone-surface').textContent = zone.surface;
+            document.getElementById('zone-gamemode').textContent = zone.gameMode;
+            document.getElementById('zone-hazards-list').innerHTML = zone.hazards.map(h => `<li>${h}</li>`).join('');
+
+            const mapToBooking = { kallang: 'Kallang Stadium', jurong: 'Jurong Lake Gardens', marina: 'Marina Barrage' };
+            setBookingLocation(mapToBooking[key]);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleMapLayer(layerName) {
+            mapLayers[layerName] = !mapLayers[layerName];
+            const btn = document.getElementById(`btn-layer-${layerName}`);
+            btn?.classList.toggle('opacity-40', !mapLayers[layerName]);
+            btn?.classList.toggle('line-through', !mapLayers[layerName]);
+            applyAllLayerVisibilities();
+        }
+
+        function applyAllLayerVisibilities() {
+            Object.keys(mapLayers).forEach(layer => {
+                document.querySelectorAll(`.map-layer-${layer}`).forEach(el => {
+                    el.style.display = mapLayers[layer] ? 'block' : 'none';
+                });
+            });
+        }
+
+        function showMapTooltip(title, badge, desc) {
+            document.getElementById('tooltip-title').textContent = title;
+            document.getElementById('tooltip-badge').textContent = badge;
+            document.getElementById('tooltip-desc').textContent = desc;
+            document.getElementById('map-pin-tooltip').classList.remove('hidden');
+        }
+
+        function hideMapTooltip() { document.getElementById('map-pin-tooltip').classList.add('hidden'); }
+
+        function bookSelectedZone() {
+            const mapToBooking = { kallang: 'Kallang Stadium', jurong: 'Jurong Lake Gardens', marina: 'Marina Barrage' };
+            setBookingLocation(mapToBooking[currentZoneKey]);
+            document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function switchRoleView(role) {
+            activeRole = role;
+            const playerBtn = document.getElementById('role-btn-player');
+            const orgBtn = document.getElementById('role-btn-organizer');
+            const queueCard = document.getElementById('inline-queue-card');
+            if (role === 'organizer') {
+                orgBtn.className = 'px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5';
+                playerBtn.className = 'px-4 py-2 rounded-xl text-slate-300 hover:text-white text-xs font-bold transition-all';
+                queueCard.classList.add('border-amber-500/50', 'ring-1', 'ring-amber-500/30');
+                document.getElementById('queue-subtitle').textContent = 'Organizer Controls Active — Approve, Request PayNow, or Decline';
+            } else {
+                playerBtn.className = 'px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold transition-all';
+                orgBtn.className = 'px-4 py-2 rounded-xl text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5';
+                queueCard.classList.remove('border-amber-500/50', 'ring-1', 'ring-amber-500/30');
+                document.getElementById('queue-subtitle').textContent = 'Track approval status or switch to Organizer Mode';
+            }
+            renderBookings();
+        }
+
+        function setBookingLocation(locName) {
+            document.getElementById('selected-location').value = locName;
+            document.querySelectorAll('.loc-btn').forEach(btn => {
+                const active = btn.dataset.loc === locName;
+                btn.classList.toggle('border-emerald-500', active);
+                btn.classList.toggle('bg-emerald-500/15', active);
+                btn.classList.toggle('border-slate-800', !active);
+                btn.classList.toggle('bg-slate-950', !active);
+            });
+            updateBookingSummary();
+        }
+
+        function setBookingSlot(slotName) {
+            document.getElementById('selected-slot').value = slotName;
+            document.querySelectorAll('.slot-btn').forEach(btn => {
+                const active = btn.dataset.slot === slotName;
+                btn.classList.toggle('border-emerald-500', active);
+                btn.classList.toggle('bg-emerald-500/15', active);
+                btn.classList.toggle('border-slate-800', !active);
+                btn.classList.toggle('bg-slate-950', !active);
+            });
+            updateBookingSummary();
+        }
+
+        function updatePax(val) {
+            const pax = parseInt(val, 10);
+            document.getElementById('pax-display').textContent = `${pax} Pax`;
+            const tierLabel = document.getElementById('marshal-tier-label');
+            tierLabel.textContent = pax <= 18 ? 'Compact Squad • 1 Safety Marshal' : pax <= 35 ? 'Standard Squad • 2 Safety Marshals' : 'Mega Arena • 3 Safety Marshals';
+            updateBookingSummary();
+        }
+
+        function updateBookingSummary() {
+            const loc = document.getElementById('selected-location').value;
+            const date = document.getElementById('booking-date').value || 'Not selected';
+            const slot = document.getElementById('selected-slot').value;
+            const mode = document.getElementById('game-mode').value;
+            const pax = parseInt(document.getElementById('pax-slider').value, 10);
+            const rate = pax >= 30 ? 10 : 12;
+
+            document.getElementById('sum-location').textContent = loc;
+            document.getElementById('sum-date').textContent = date;
+            document.getElementById('sum-slot').textContent = slot;
+            document.getElementById('sum-mode').textContent = mode;
+            document.getElementById('sum-pax').textContent = `${pax} Players`;
+            document.getElementById('sum-price').textContent = `SGD $${pax * rate} ($${rate}/pax)`;
+
+            // Zone capacity advisory
+            const maxRec = loc === 'Marina Barrage' ? 25 : loc === 'Kallang Stadium' ? 40 : 50;
+            const capWarn = document.getElementById('zone-cap-warn');
+            if (pax > maxRec) {
+                capWarn.textContent = `Heads up: ${loc} is best suited for up to ${maxRec} pax. Your ${pax}-pax request can still be submitted for organizer review.`;
+                capWarn.classList.remove('hidden');
+            } else {
+                capWarn.classList.add('hidden');
+            }
+
+            // Conflict check against Approved bookings
+            const conflict = bookings.some(b => b.status === 'Approved' && b.location === loc && b.date === date && b.slot === slot);
+            document.getElementById('slot-conflict-alert').classList.toggle('hidden', !conflict);
+        }
+
+        function handleBookingSubmit(e) {
+            e.preventDefault();
+            const loc = document.getElementById('selected-location').value;
+            const date = document.getElementById('booking-date').value;
+            const slot = document.getElementById('selected-slot').value;
+            const mode = document.getElementById('game-mode').value;
+            const pax = parseInt(document.getElementById('pax-slider').value, 10);
+            const organizer = document.getElementById('org-name').value.trim();
+            const contact = document.getElementById('org-contact').value.trim();
+            if (!organizer || !contact) return;
+
+            const newBooking = {
+                id: 'TGO-' + Math.floor(807 + Math.random() * 190),
+                location: loc, date, slot, mode, pax, organizer, contact,
+                status: 'Pending Approval'
+            };
+
+            bookings.unshift(newBooking);
+            saveBookings();
+            renderBookings();
+            document.getElementById('org-name').value = '';
+            document.getElementById('org-contact').value = '';
+            showToast(`Booking ${newBooking.id} submitted! Awaiting Organizer approval.`, 'success');
+            toggleAdminDrawer(true);
+        }
+
+        function renderBookings() {
+            const pendingCount = bookings.filter(b => b.status === 'Pending Approval').length;
+            document.getElementById('pending-badge').textContent = pendingCount;
+
+            document.getElementById('mini-booking-list').innerHTML = bookings.map(b => {
+                const badgeClass = getStatusBadgeClass(b.status);
+                const inlineAdmin = activeRole === 'organizer' ? `
+                    <div class="flex items-center gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/80">
+                        <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Approved" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px]">Approve</button>
+                        <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Deposit Requested" class="flex-1 py-1.5 px-2 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold text-[11px]">PayNow 50%</button>
+                        <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Declined" class="py-1.5 px-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-[11px]">Decline</button>
+                    </div>
+                ` : '';
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2"><span class="text-xs font-bold text-emerald-400">${b.id}</span><span class="text-xs font-bold text-white truncate">${b.organizer}</span></div>
+                                <div class="text-[11px] text-slate-400 truncate mt-0.5">${b.location} • ${b.date} • ${b.pax} Pax</div>
+                            </div>
+                            <span class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold ${badgeClass}">${b.status}</span>
+                        </div>
+                        ${inlineAdmin}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('drawer-booking-list').innerHTML = bookings.map(b => {
+                const badgeClass = getStatusBadgeClass(b.status);
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-950 border ${b.status === 'Pending Approval' ? 'border-amber-500/40' : 'border-slate-800'} space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2"><span class="text-xs font-mono font-bold text-slate-400">${b.id}</span><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">${b.status}</span></div>
+                                <h4 class="font-bold text-white text-base mt-1">${b.organizer}</h4>
+                                <p class="text-xs text-slate-400">WhatsApp: +65 ${b.contact}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-emerald-400">${b.pax} Pax</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-900/90 p-3 rounded-xl border border-slate-800/80">
+                            <div><span class="text-slate-500 block">Arena:</span><span class="text-slate-200 font-semibold">${b.location}</span></div>
+                            <div><span class="text-slate-500 block">Date:</span><span class="text-slate-200 font-semibold">${b.date}</span></div>
+                            <div class="col-span-2"><span class="text-slate-500 block">Time &amp; Mode:</span><span class="text-slate-200 font-semibold">${b.slot} (${b.mode})</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Approved" class="py-2 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5"></i><span>Approve</span></button>
+                            <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Deposit Requested" class="py-2 px-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>PayNow</span></button>
+                            <button type="button" data-action="booking-status" data-id="${b.id}" data-status="Declined" class="py-2 px-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center justify-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i><span>Decline</span></button>
+                        </div>
+                        ${b.status === 'Approved' ? `
+                            <button type="button" data-action="copy-whatsapp" data-id="${b.id}" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy WhatsApp Confirmation Message</span>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function getStatusBadgeClass(status) {
+            if (status === 'Approved') return 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            if (status === 'Deposit Requested') return 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+            if (status === 'Declined') return 'bg-rose-500/15 text-rose-400 border border-rose-500/30';
+            return 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        }
+
+        function updateBookingStatus(id, newStatus) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+            b.status = newStatus;
+            saveBookings();
+            renderBookings();
+            updateBookingSummary();
+            showToast(`Booking ${id} marked as ${newStatus}.`, newStatus === 'Approved' ? 'success' : 'info');
+        }
+
+        function copyWhatsAppMsg(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+            const msg = `Hi ${b.organizer}! Your TagGo booking (${b.id}) at ${b.location} on ${b.date} (${b.slot}) for ${b.pax} pax is CONFIRMED! Please arrive 10 mins early in covered running shoes.`;
+            navigator.clipboard?.writeText(msg);
+            showToast(`Copied WhatsApp confirmation for ${b.id}!`, 'success');
+        }
+
+        function toggleAdminDrawer(forceOpen = null) {
+            const drawer = document.getElementById('admin-drawer');
+            const backdrop = document.getElementById('admin-drawer-backdrop');
+            const shouldOpen = forceOpen !== null ? forceOpen : drawer.classList.contains('translate-x-full');
+            drawer.classList.toggle('translate-x-full', !shouldOpen);
+            backdrop.classList.toggle('hidden', !shouldOpen);
+        }
+
+        function switchRuleTab(tabName) {
+            ['gameplay', 'safety', 'checklist'].forEach(t => {
+                const active = t === tabName;
+                document.getElementById(`ruletab-${t}`).className = active
+                    ? 'rule-tab px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm transition-all'
+                    : 'rule-tab px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-sm transition-all';
+                document.getElementById(`rule-content-${t}`).classList.toggle('hidden', !active);
+            });
+        }
+
+        function filterGallery(category) {
+            document.querySelectorAll('.gal-filter').forEach(btn => {
+                const active = btn.getAttribute('data-filter') === category;
+                btn.className = active
+                    ? 'gal-filter px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs transition-all'
+                    : 'gal-filter px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-bold text-xs transition-all';
+            });
+            document.querySelectorAll('.gallery-card').forEach(card => {
+                const show = category === 'all' || card.getAttribute('data-category') === category;
+                card.classList.toggle('hidden', !show);
+            });
+        }
+
+        function openLightbox(snapIndex, cardEl) {
+            const snap = GALLERY_SNAPSHOTS[snapIndex];
+            if (!snap) return;
+            document.getElementById('lb-tag').textContent = snap.tag;
+            document.getElementById('lb-title').textContent = snap.title;
+            document.getElementById('lb-desc').textContent = snap.desc;
+            const stage = cardEl.querySelector('.clip-stage');
+            document.getElementById('lb-visual').innerHTML = stage ? `<div class="relative w-full h-full overflow-hidden clip-playing">${stage.innerHTML}</div>` : '';
+            const modal = document.getElementById('gallery-lightbox');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('gallery-lightbox');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' ? 'bg-slate-900 border-emerald-500 text-emerald-300' : 'bg-slate-900 border-cyan-500 text-cyan-300';
+            toast.className = `pointer-events-auto p-4 rounded-2xl border ${colors} shadow-2xl text-xs font-bold flex items-center justify-between gap-3`;
+            toast.innerHTML = `<span>${message}</span><button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">✕</button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+    </script>
+</body>
 </html>
