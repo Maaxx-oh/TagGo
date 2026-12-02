@@ -212,42 +212,143 @@
     <div id="toast-container" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 sm:h-20">
-                <a href="#" class="flex items-center gap-2.5 group">
-                    <div id="header-logo-slot" class="w-10 h-10 rounded-xl border border-emerald-500/40 bg-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform overflow-hidden">
-                        <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-cover">
+            <div class="flex items-center justify-between h-20">
+                <a href="#" class="flex items-center gap-3 group shrink-0">
+                    <div id="header-logo-slot" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+                        <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-contain scale-125 contrast-125 mix-blend-lighten">
                     </div>
                     <div>
-                        <span class="font-display font-bold text-xl tracking-tight text-white">Tag<span class="text-emerald-400">Go</span></span>
-                        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Singapore Urban Tag League • v2</span>
+                        <span class="font-display font-bold text-xl sm:text-2xl tracking-tight text-white">Tag<span class="text-emerald-400">Go</span></span>
+                        <span class="block text-[10px] sm:text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Singapore Urban Tag League</span>
                     </div>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-                    <a href="#zones" class="hover:text-emerald-400 transition-colors">Safe Zone Maps</a>
-                    <a href="#lobbies" class="hover:text-emerald-400 transition-colors">Open Lobbies</a>
-                    <a href="#book" class="hover:text-emerald-400 transition-colors">Book Session</a>
-                    <a href="#rules" class="hover:text-emerald-400 transition-colors">Rules &amp; SG Safety</a>
-                    <a href="#gallery" class="hover:text-emerald-400 transition-colors">Action Gallery</a>
-                </nav>
-
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <button type="button" data-action="toggle-drawer" class="relative inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition-all">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
-                        <span class="hidden sm:inline">Bookings &amp; Admin</span>
-                        <span class="sm:hidden">Status</span>
-                        <span id="pending-badge" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-slate-950">2</span>
+                <!-- Top-Right 3-Line Menu Dropdown -->
+                <div class="relative" id="header-menu-wrapper">
+                    <button
+                        type="button"
+                        id="header-menu-btn"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-controls="header-menu-dropdown"
+                        aria-label="Open navigation menu"
+                        class="w-11 h-11 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-400 flex items-center justify-center transition-all shadow-lg shadow-black/30"
+                    >
+                        <svg id="header-menu-icon-open" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" y1="7" x2="20" y2="7"></line>
+                            <line x1="4" y1="12" x2="20" y2="12"></line>
+                            <line x1="4" y1="17" x2="20" y2="17"></line>
+                        </svg>
+                        <svg id="header-menu-icon-close" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
                     </button>
-                    <a href="#book" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/25 transition-all">
-                        <span>Book Now</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </a>
+
+                    <div
+                        id="header-menu-dropdown"
+                        role="menu"
+                        class="absolute right-0 mt-3 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl shadow-black/75 p-2.5 z-50 transition-all duration-200 origin-top-right opacity-0 -translate-y-2 scale-95 pointer-events-none invisible"
+                    >
+                        <div class="px-3 pt-1 pb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Pages</span>
+                        </div>
+                        <div class="space-y-0.5">
+                            <a href="#" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="home" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>Home Overview</span>
+                            </a>
+                            <a href="#zones" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="map" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>Safe Zone Maps</span>
+                            </a>
+                            <a href="#lobbies" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="users" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                                <span>Open Lobbies</span>
+                            </a>
+                            <a href="#book" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>Book Session</span>
+                            </a>
+                            <a href="#rules" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                                <span>Rules &amp; SG Safety</span>
+                            </a>
+                            <a href="#gallery" role="menuitem" class="header-menu-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
+                                <i data-lucide="camera" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                                <span>Action Gallery</span>
+                            </a>
+                        </div>
+
+                        <div class="border-t border-slate-800 my-2.5"></div>
+
+                        <div class="space-y-2 p-0.5">
+                            <button type="button" data-action="toggle-drawer" class="header-menu-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-700/80 text-sm font-semibold text-slate-200 transition-all">
+                                <span class="inline-flex items-center gap-2.5">
+                                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                                    <span>Bookings &amp; Admin</span>
+                                </span>
+                                <span id="pending-badge" class="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-slate-950">2</span>
+                            </button>
+                            <a href="#book" class="header-menu-item w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold shadow-lg shadow-emerald-500/25 transition-all">
+                                <span>Book Now</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </header>
+
+    <script>
+        (function initHeaderMenuDropdown() {
+            const wrapper = document.getElementById('header-menu-wrapper');
+            const btn = document.getElementById('header-menu-btn');
+            const dropdown = document.getElementById('header-menu-dropdown');
+            const iconOpen = document.getElementById('header-menu-icon-open');
+            const iconClose = document.getElementById('header-menu-icon-close');
+            if (!wrapper || !btn || !dropdown) return;
+
+            let isOpen = false;
+
+            function setMenuOpen(open) {
+                isOpen = open;
+                btn.setAttribute('aria-expanded', String(open));
+                dropdown.classList.toggle('opacity-0', !open);
+                dropdown.classList.toggle('-translate-y-2', !open);
+                dropdown.classList.toggle('scale-95', !open);
+                dropdown.classList.toggle('pointer-events-none', !open);
+                dropdown.classList.toggle('invisible', !open);
+                dropdown.classList.toggle('opacity-100', open);
+                dropdown.classList.toggle('translate-y-0', open);
+                dropdown.classList.toggle('scale-100', open);
+                dropdown.classList.toggle('pointer-events-auto', open);
+                dropdown.classList.toggle('visible', open);
+                if (iconOpen) iconOpen.classList.toggle('hidden', open);
+                if (iconClose) iconClose.classList.toggle('hidden', !open);
+            }
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMenuOpen(!isOpen);
+            });
+
+            dropdown.querySelectorAll('.header-menu-item').forEach((item) => {
+                item.addEventListener('click', () => setMenuOpen(false));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (isOpen && !wrapper.contains(e.target)) setMenuOpen(false);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (isOpen && e.key === 'Escape') setMenuOpen(false);
+            });
+        })();
+    </script>
 
     <!-- Hero Section -->
     <section class="relative overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-slate-800/70">
@@ -1015,8 +1116,8 @@
     <footer class="bg-slate-950 border-t border-slate-800/80 py-10 text-sm text-slate-400">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg border border-emerald-500/40 bg-slate-950 flex items-center justify-center overflow-hidden">
-                    <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-cover">
+                <div class="w-11 h-11 flex items-center justify-center overflow-hidden shrink-0">
+                    <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-contain scale-125 contrast-125 mix-blend-lighten">
                 </div>
                 <span class="font-display font-bold text-white">TagGo</span>
                 <span class="text-xs text-slate-500">• Singapore Outdoor Tag League</span>
@@ -2052,8 +2153,8 @@
             <!-- Header -->
             <div class="px-4 py-3.5 bg-slate-950/90 border-b border-slate-700/80 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-xl border border-emerald-500/40 bg-slate-950 flex items-center justify-center shrink-0 overflow-hidden">
-                        <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-cover">
+                    <div class="w-10 h-10 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img src="assets/logo.jpg" alt="TagGo Logo" class="w-full h-full object-contain scale-125 contrast-125 mix-blend-lighten">
                     </div>
                     <div class="min-w-0">
                         <h3 class="font-display font-bold text-sm text-white leading-tight truncate">Ask TagGo</h3>
