@@ -71,7 +71,7 @@
 <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <div id="toast-container" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
@@ -1521,6 +1521,414 @@
             container.appendChild(toast);
             setTimeout(() => toast.remove(), 4000);
         }
+    </script>
+
+    <!-- Floating FAQ Chat Widget (Self-Contained, Vanilla JS) -->
+    <div id="taggo-faq-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+        <!-- Popup Chat Window -->
+        <div id="faq-chat-popup" class="hidden mb-3 w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl shadow-black/60 overflow-hidden flex flex-col" role="dialog" aria-label="TagGo FAQ Assistant">
+            <!-- Header -->
+            <div class="px-4 py-3.5 bg-slate-950/90 border-b border-slate-700/80 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-display font-bold text-sm text-white leading-tight truncate">Ask TagGo</h3>
+                        <p class="text-[11px] text-slate-400 truncate">Instant SG Arena FAQ • 10 topics</p>
+                    </div>
+                </div>
+                <button type="button" id="faq-close-btn" aria-label="Close FAQ chat" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition-colors shrink-0">✕</button>
+            </div>
+
+            <!-- Scrollable Message History -->
+            <div id="faq-messages" class="h-64 sm:h-72 overflow-y-auto p-3.5 space-y-3 bg-slate-950/60 text-xs"></div>
+
+            <!-- Quick-Reply Topic Buttons Strip -->
+            <div class="px-3.5 py-2.5 bg-slate-900/95 border-t border-slate-800">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quick Topics</span>
+                    <button type="button" id="faq-toggle-topics" class="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300">Hide</button>
+                </div>
+                <div id="faq-quick-topics" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-0.5"></div>
+            </div>
+
+            <!-- Free-Text Input Form -->
+            <form id="faq-chat-form" class="p-3 bg-slate-900 border-t border-slate-700/80 flex items-center gap-2">
+                <input
+                    id="faq-chat-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Ask about price, rain, shoes, pax..."
+                    aria-label="Ask TagGo a question"
+                    class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                />
+                <button
+                    type="submit"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors shrink-0"
+                >Send</button>
+            </form>
+        </div>
+
+        <!-- Floating Toggle Button -->
+        <button
+            type="button"
+            id="faq-toggle-btn"
+            aria-expanded="false"
+            aria-controls="faq-chat-popup"
+            class="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-xl shadow-emerald-500/25 border border-emerald-300/40 transition-all hover:-translate-y-0.5"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Ask TagGo</span>
+        </button>
+    </div>
+
+    <script>
+        (function initTagGoFaqWidget() {
+            const FAQ_TOPICS = [
+                {
+                    id: 'locations',
+                    label: 'Locations',
+                    question: 'Where can we play?',
+                    answer: 'We host games at 3 Singapore zones: The Kallang (OCBC Square & 100PLUS Loop), Jurong Lake Gardens (Lakeside Field), and Marina Barrage (Green Roof).',
+                    phrases: ['where can we play', 'where to play', 'which park', 'which location', 'ocbc square', 'lakeside field', 'green roof', 'jurong lake', 'marina barrage'],
+                    keywords: ['where', 'location', 'locations', 'place', 'places', 'venue', 'venues', 'area', 'zone', 'zones', 'kallang', 'jurong', 'marina', 'barrage', 'stadium', 'mrt', 'park', 'map']
+                },
+                {
+                    id: 'group-size',
+                    label: 'Group Size',
+                    question: 'What is the group size limit?',
+                    answer: 'Private bookings range from 10 to 50 pax. Best fit: The Kallang (15–40 pax), Jurong Lake Gardens (20–50 pax), and Marina Barrage (10–25 pax casual only).',
+                    phrases: ['how many', 'group size', 'pax limit', 'max pax', 'min pax', 'minimum players', 'maximum players'],
+                    keywords: ['pax', 'people', 'player', 'players', 'group', 'size', 'limit', 'capacity', 'minimum', 'maximum', 'headcount', 'squad']
+                },
+                {
+                    id: 'open-lobbies',
+                    label: 'Open Lobbies',
+                    question: "What if I don't have 10 friends?",
+                    answer: 'No problem! Scroll to the Open Lobbies section to reserve 1 spot in an existing session and play together.',
+                    phrases: ['less than 10', 'fewer than 10', 'not enough people', 'open lobby', 'open lobbies', 'by myself', 'no friends', 'dont have 10', '1 spot'],
+                    keywords: ['solo', 'alone', 'single', 'friend', 'friends', 'lobby', 'lobbies', 'open', 'join', 'small', 'fewer']
+                },
+                {
+                    id: 'pricing',
+                    label: 'Pricing & Payment',
+                    question: 'How much does it cost & when do I pay?',
+                    answer: 'Estimated fees are SGD $12/pax (10–29 pax) or SGD $10/pax (30–50 pax). No upfront payment is needed—PayNow details are sent only after organizer approval.',
+                    phrases: ['how much', 'when do i pay', 'pay upfront', 'per pax', 'pay now'],
+                    keywords: ['price', 'pricing', 'cost', 'rates', 'rate', 'charge', 'fee', 'fees', 'pay', 'payment', 'paynow', 'deposit', 'sgd', 'money']
+                },
+                {
+                    id: 'approval',
+                    label: 'Approval Flow',
+                    question: 'How does booking approval work?',
+                    answer: "New requests start as 'Pending Approval' while our organizer checks crowd density and weather. Once approved, you'll get a WhatsApp confirmation.",
+                    phrases: ['pending approval', 'how to book', 'booking approval', 'whatsapp confirmation', 'organizer approval'],
+                    keywords: ['approve', 'approval', 'approved', 'confirm', 'confirmation', 'pending', 'status', 'book', 'booking', 'reserve', 'whatsapp', 'organizer', 'admin']
+                },
+                {
+                    id: 'time-slots',
+                    label: 'Time Slots',
+                    question: 'What time slots are available?',
+                    answer: 'We run three 2-hour blocks: Morning Sprint (8:30 AM – 10:30 AM), Late Afternoon (4:30 PM – 6:30 PM), and Night Glow Tag (7:30 PM – 9:30 PM) with LED armbands.',
+                    phrases: ['time slot', 'time slots', 'what time', 'how long', 'night glow', 'morning sprint', 'late afternoon', 'opening hours'],
+                    keywords: ['time', 'slot', 'slots', 'timing', 'schedule', 'hours', 'morning', 'afternoon', 'evening', 'night', 'glow', 'led', 'duration']
+                },
+                {
+                    id: 'rules',
+                    label: 'Gameplay & Safe Base',
+                    question: 'What are the tagging & Safe Base rules?',
+                    answer: 'Tags are a light two-finger tap on the shoulder, upper back, or arm (no pushing or grabbing). You can stay in a Safe Base for max 15 seconds, and rounds last 12 minutes.',
+                    phrases: ['safe base', 'how to tag', 'two finger', 'shoulder tap', 'how to play', 'game mode', 'freeze tag'],
+                    keywords: ['rule', 'rules', 'tag', 'tagging', 'catch', 'catching', 'touch', 'tap', 'shoulder', 'push', 'respawn', 'round', 'rounds', 'freeze', 'mode']
+                },
+                {
+                    id: 'gear',
+                    label: 'Shoes & Gear',
+                    question: 'What shoes or gear do I need?',
+                    answer: 'Covered athletic running shoes are mandatory—no sandals or studded cleats (banned on Jurong Lake lawns). Bring a 750ml water bottle; we provide sanitized bibs and LED bands.',
+                    phrases: ['water bottle', 'what to wear', 'what to bring', 'running shoes', 'dress code'],
+                    keywords: ['shoe', 'shoes', 'footwear', 'sneakers', 'cleats', 'studs', 'sandals', 'slipper', 'slippers', 'wear', 'attire', 'gear', 'bib', 'bibs']
+                },
+                {
+                    id: 'weather',
+                    label: 'Rain & Lightning',
+                    question: "What happens if it rains or there's lightning?",
+                    answer: 'Play pauses immediately on NEA CAT 1 lightning alerts. The Kallang can move under sheltered OCBC Square, while park sessions get a free rain-check reschedule.',
+                    phrases: ['cat 1', 'wet weather', 'if it rains', 'rain check', 'lightning alert', 'heavy rain'],
+                    keywords: ['rain', 'raining', 'rains', 'wet', 'weather', 'lightning', 'thunder', 'storm', 'nea', 'cat1', 'shelter', 'reschedule', 'postpone']
+                },
+                {
+                    id: 'cancellation',
+                    label: 'Cancellation & PDPA',
+                    question: 'What is the cancellation & PDPA policy?',
+                    answer: 'We have a 24-hour cancellation cutoff. Your WhatsApp number is used strictly under Singapore PDPA for booking approval and wet-weather updates.',
+                    phrases: ['cancellation policy', 'cancel booking', 'privacy policy', '24 hour', 'personal data'],
+                    keywords: ['cancel', 'cancellation', 'refund', 'cutoff', 'pdpa', 'privacy', 'data', 'policy', 'waiver', 'indemnity']
+                }
+            ];
+
+            const FILLER_PHRASES = [
+                'can you tell me',
+                'could you tell me',
+                'would you tell me',
+                'do you know',
+                'i want to know',
+                'tell me about',
+                'thank you',
+                'thanks a lot'
+            ];
+
+            const FILLER_WORDS = new Set([
+                'hi', 'hello', 'hey', 'please', 'pls', 'plz', 'thanks', 'thank', 'thx',
+                'yo', 'hola', 'greetings', 'um', 'uh', 'the', 'a', 'an', 'is', 'are',
+                'was', 'were', 'be', 'do', 'does', 'did', 'can', 'could', 'would', 'should',
+                'i', 'me', 'my', 'we', 'our', 'you', 'your', 'it', 'its', 'this', 'that',
+                'to', 'of', 'for', 'in', 'on', 'at', 'about', 'there', 'any', 'have', 'get',
+                'what', 'whats'
+            ]);
+
+            function normalizeText(raw) {
+                let text = String(raw || '')
+                    .toLowerCase()
+                    .replace(/['’]/g, '')
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                for (const phrase of FILLER_PHRASES) {
+                    text = text.replace(new RegExp('\\b' + phrase + '\\b', 'g'), ' ');
+                }
+                return text.replace(/\s+/g, ' ').trim();
+            }
+
+            // Lightweight Damerau-Levenshtein distance (tolerates 1-2 letter typos & adjacent swaps)
+            function levenshtein(a, b) {
+                const m = a.length;
+                const n = b.length;
+                if (m === 0) return n;
+                if (n === 0) return m;
+                const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+                for (let i = 0; i <= m; i++) dp[i][0] = i;
+                for (let j = 0; j <= n; j++) dp[0][j] = j;
+                for (let i = 1; i <= m; i++) {
+                    for (let j = 1; j <= n; j++) {
+                        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                        dp[i][j] = Math.min(
+                            dp[i - 1][j] + 1,
+                            dp[i][j - 1] + 1,
+                            dp[i - 1][j - 1] + cost
+                        );
+                        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+                        }
+                    }
+                }
+                return dp[m][n];
+            }
+
+            function findBestTopic(userInput) {
+                const normalized = normalizeText(userInput);
+                if (!normalized) return null;
+
+                const allTokens = normalized.split(' ').filter(Boolean);
+                const tokens = allTokens.filter(t => !FILLER_WORDS.has(t));
+                const searchTokens = tokens.length ? tokens : allTokens;
+
+                let bestTopic = null;
+                let bestScore = 0;
+
+                for (const topic of FAQ_TOPICS) {
+                    let score = 0;
+                    const matchedKeys = new Set();
+
+                    // 1. Multi-word phrase matches (highest weight)
+                    for (const phrase of topic.phrases) {
+                        if (normalized.includes(phrase)) {
+                            score += 7;
+                            matchedKeys.add('phrase:' + phrase);
+                        }
+                    }
+
+                    // 2. Single-word exact & typo-tolerant Levenshtein matches
+                    for (const token of searchTokens) {
+                        let bestTokenScore = 0;
+                        let bestKey = null;
+
+                        for (const kw of topic.keywords) {
+                            if (token === kw) {
+                                if (4 > bestTokenScore) {
+                                    bestTokenScore = 4;
+                                    bestKey = kw;
+                                }
+                                continue;
+                            }
+
+                            // Prefix/stem match for longer words (e.g., booking/book, lightning/light)
+                            const minLen = Math.min(token.length, kw.length);
+                            const maxLen = Math.max(token.length, kw.length);
+                            if (minLen >= 4 && (token.startsWith(kw) || kw.startsWith(token)) && maxLen - minLen <= 3) {
+                                if (3 > bestTokenScore) {
+                                    bestTokenScore = 3;
+                                    bestKey = kw;
+                                }
+                                continue;
+                            }
+
+                            // Typo tolerance: up to 1 edit for 4-5 char words, up to 2 edits for 6+ char words
+                            const maxAllowedDist = maxLen >= 6 ? 2 : (minLen >= 4 ? 1 : 0);
+                            if (maxAllowedDist > 0 && Math.abs(token.length - kw.length) <= maxAllowedDist) {
+                                const dist = levenshtein(token, kw);
+                                if (dist <= maxAllowedDist) {
+                                    const typoScore = dist === 1 ? 2.8 : 2.0;
+                                    if (typoScore > bestTokenScore) {
+                                        bestTokenScore = typoScore;
+                                        bestKey = kw;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (bestTokenScore > 0 && bestKey && !matchedKeys.has(bestKey)) {
+                            score += bestTokenScore;
+                            matchedKeys.add(bestKey);
+                        }
+                    }
+
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestTopic = topic;
+                    }
+                }
+
+                return bestScore >= 2 ? bestTopic : null;
+            }
+
+            const popup = document.getElementById('faq-chat-popup');
+            const toggleBtn = document.getElementById('faq-toggle-btn');
+            const closeBtn = document.getElementById('faq-close-btn');
+            const messagesEl = document.getElementById('faq-messages');
+            const quickTopicsEl = document.getElementById('faq-quick-topics');
+            const toggleTopicsBtn = document.getElementById('faq-toggle-topics');
+            const form = document.getElementById('faq-chat-form');
+            const input = document.getElementById('faq-chat-input');
+
+            if (!popup || !toggleBtn || !messagesEl || !quickTopicsEl || !form || !input) return;
+
+            function scrollToBottom() {
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+
+            function appendMessage(role, text, options = {}) {
+                const wrapper = document.createElement('div');
+                wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+                const bubble = document.createElement('div');
+                bubble.className = role === 'user'
+                    ? 'max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-emerald-500 text-slate-950 font-semibold leading-relaxed'
+                    : 'max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-900 border border-slate-700/90 text-slate-200 leading-relaxed space-y-2';
+
+                if (options.topicTitle && role === 'bot') {
+                    const kicker = document.createElement('div');
+                    kicker.className = 'text-[10px] font-bold uppercase tracking-wider text-emerald-400';
+                    kicker.textContent = options.topicTitle;
+                    bubble.appendChild(kicker);
+                }
+
+                const body = document.createElement('p');
+                body.textContent = text;
+                bubble.appendChild(body);
+
+                if (options.showFallbackTopics && role === 'bot') {
+                    const chipWrap = document.createElement('div');
+                    chipWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+                    FAQ_TOPICS.forEach((topic) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors';
+                        btn.textContent = topic.label;
+                        btn.addEventListener('click', () => handleTopicSelection(topic));
+                        chipWrap.appendChild(btn);
+                    });
+                    bubble.appendChild(chipWrap);
+                }
+
+                wrapper.appendChild(bubble);
+                messagesEl.appendChild(wrapper);
+                scrollToBottom();
+            }
+
+            function handleTopicSelection(topic) {
+                appendMessage('user', topic.question);
+                appendMessage('bot', topic.answer, { topicTitle: topic.label });
+            }
+
+            function handleUserQuery(rawText) {
+                const trimmed = rawText.trim();
+                if (!trimmed) return;
+                appendMessage('user', trimmed);
+                const match = findBestTopic(trimmed);
+                if (match) {
+                    appendMessage('bot', match.answer, { topicTitle: match.label });
+                } else {
+                    appendMessage(
+                        'bot',
+                        "Sorry, I didn't quite catch that! Try asking with a keyword like price, rain, shoes, or pax—or tap any topic below:",
+                        { showFallbackTopics: true }
+                    );
+                }
+            }
+
+            // Populate 10 Quick-Reply Topic Buttons
+            FAQ_TOPICS.forEach((topic) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = topic.question;
+                btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-emerald-500 hover:text-slate-950 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors';
+                btn.textContent = topic.label;
+                btn.addEventListener('click', () => handleTopicSelection(topic));
+                quickTopicsEl.appendChild(btn);
+            });
+
+            // Welcome message
+            appendMessage(
+                'bot',
+                'Hi! Welcome to TagGo Singapore. Ask me anything about our 3 arenas, pricing, group size, open lobbies, rain protocol, or tap a topic below.',
+                { topicTitle: 'TagGo Support' }
+            );
+
+            function setOpen(shouldOpen) {
+                popup.classList.toggle('hidden', !shouldOpen);
+                toggleBtn.setAttribute('aria-expanded', String(shouldOpen));
+                if (shouldOpen) {
+                    scrollToBottom();
+                    setTimeout(() => input.focus(), 40);
+                }
+            }
+
+            toggleBtn.addEventListener('click', () => {
+                setOpen(popup.classList.contains('hidden'));
+            });
+
+            closeBtn?.addEventListener('click', () => setOpen(false));
+
+            toggleTopicsBtn?.addEventListener('click', () => {
+                const isHidden = quickTopicsEl.classList.toggle('hidden');
+                toggleTopicsBtn.textContent = isHidden ? 'Show 10 Topics' : 'Hide';
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const value = input.value;
+                input.value = '';
+                handleUserQuery(value);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !popup.classList.contains('hidden')) {
+                    setOpen(false);
+                }
+            });
+        })();
     </script>
 </body>
 </html>
